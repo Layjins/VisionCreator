@@ -1,0 +1,134 @@
+diff --git a/swift/llm/dataset/utils.py b/swift/llm/dataset/utils.py
+index aaee489c..c99c00eb 100644
+--- a/swift/llm/dataset/utils.py
++++ b/swift/llm/dataset/utils.py
+@@ -102,9 +102,9 @@ class LazyLLMDataset(Dataset):
+                     raise
+                 if self.traceback_limit is not None and self._traceback_counter < self.traceback_limit:
+                     import traceback
+-                    logger.info(traceback.format_exc())
+-                    logger.warning('👆👆👆There are errors in the template.encode, '
+-                                   'and another piece of data will be randomly selected.')
++                    # logger.info(traceback.format_exc())  # 注释掉详细的traceback打印
++                    # logger.warning('👆👆👆There are errors in the template.encode, '
++                                #    'and another piece of data will be randomly selected.')
+                     self._traceback_counter += 1
+ 
+         raise ValueError('Failed to retrieve the dataset. You can avoid this issue by increasing `max_length` or '
+diff --git a/swift/llm/template/base.py b/swift/llm/template/base.py
+index 5598200a..3fbbb43c 100644
+--- a/swift/llm/template/base.py
++++ b/swift/llm/template/base.py
+@@ -935,10 +935,18 @@ class Template(ProcessorMixin):
+                 num_media = len(medias)
+                 num_new_tags = num_media - num_media_tags
+                 if num_new_tags > 0:
+-                    inputs.messages[0]['content'] = media_tag * num_new_tags + inputs.messages[0]['content']
++                    # logger.warning(
++                    #     f'num_media: {num_media}, num_media_tags: {num_media_tags}。'
++                    #     'num_media长度大于num_media_tags，仅使用media前面的内容，后面的内容将被忽略。')
++                    setattr(inputs, media_key, medias[:num_media_tags])
++                    # inputs.messages[0]['content'] = media_tag * num_new_tags + inputs.messages[0]['content']
++                    # print("inputs.messages[0]['content'] !!!", inputs.messages[0]['content'])
+                 elif num_new_tags < 0:
++                    # logger.warning(
++                    #     f'num_media: {num_media}, num_media_tags: {num_media_tags}, total_content: {total_content}. '
++                    #     'We will only replace the frontmost media_tags while keeping the subsequent media_tags.')
+                     logger.warning(
+-                        f'num_media: {num_media}, num_media_tags: {num_media_tags}, total_content: {total_content}. '
++                        f'num_media: {num_media}, num_media_tags: {num_media_tags}. '
+                         'We will only replace the frontmost media_tags while keeping the subsequent media_tags.')
+ 
+     def _encode_context_list(self,
+@@ -1219,6 +1227,7 @@ class Template(ProcessorMixin):
+                     input_ids, labels, loss_scale, truncation_strategy=self.truncation_strategy)
+                 length = self._get_length(input_ids, labels)
+             elif self.truncation_strategy == 'raise':
++                logger.warning(f'Current length of row({length}) is larger than the max_length({self.max_length}).')
+                 raise MaxLengthError(f'Current length of row({length}) is larger'
+                                      f' than the max_length({self.max_length}).')
+         encoded['length'] = length
+diff --git a/swift/megatron/argument/megatron_args.py b/swift/megatron/argument/megatron_args.py
+index 4cd2fc7a..3ef9921c 100644
+--- a/swift/megatron/argument/megatron_args.py
++++ b/swift/megatron/argument/megatron_args.py
+@@ -141,7 +141,8 @@ class ExtraMegatronArguments(RLHFMegatronArgumentsMixin, MegatronTunerMixin):
+                     res[key] = old_value
+             res.pop('adapter_load', None)
+             if res['train_type'] != 'lora':
+-                res.pop('load')
++                if 'load' in res:
++                    res.pop('load')
+         return res
+ 
+ 
+diff --git a/swift/megatron/utils/convert.py b/swift/megatron/utils/convert.py
+index aa3202f5..dfaed6ff 100644
+--- a/swift/megatron/utils/convert.py
++++ b/swift/megatron/utils/convert.py
+@@ -218,6 +218,7 @@ convert_kwargs = {
+     'no_load_rng': True,
+     'finetune': True,
+     'attention_backend': 'unfused',
++    'no_gradient_accumulation_fusion': True,  # 避免需要 APEX CUDA 扩展
+ }
+ 
+ 
+diff --git a/swift/plugin/loss_scale/loss_scale.py b/swift/plugin/loss_scale/loss_scale.py
+old mode 100644
+new mode 100755
+index 216393a4..042e771a
+--- a/swift/plugin/loss_scale/loss_scale.py
++++ b/swift/plugin/loss_scale/loss_scale.py
+@@ -132,6 +132,18 @@ class HermesLossScale(REACTLossScale):
+     loss_scale_config = 'hermes.json'
+ 
+ 
++class HermesPlusLossScale(REACTLossScale):
++    loss_scale_config = 'hermes_plus.json'
++
++
++class UrlDubbleLossScale(REACTLossScale):
++    loss_scale_config = 'url_dubble.json'
++
++
++class DetailLossScale(REACTLossScale):
++    loss_scale_config = 'detail_desc.json'
++
++
+ class AlphaUmiLossScale(REACTLossScale):
+     loss_scale_config = 'alpha_umi.json'
+ 
+@@ -164,6 +176,16 @@ class LastRoundWithIgnoreEmptyThink(LossScale):
+         return super().get_loss_scale(context, context_type, is_last_round)
+ 
+ 
++# SSF-VC: regex-based loss scale driven by external config
++class SSFVCLossScale(REACTLossScale):
++    loss_scale_config = 'ssf_vc.json'
++
++class VideoScriptLossScale(REACTLossScale):
++    loss_scale_config = 'video_script.json'
++
++class ExcludeSpanLossScale(REACTLossScale):
++    loss_scale_config = 'exclude_span.json'
++
+ # Add your loss scale here, use --loss_scale xxx to train
+ loss_scale_map = {
+     'last_round': LastRoundLossScale,
+@@ -174,9 +196,15 @@ loss_scale_map = {
+     # agent
+     'react': REACTLossScale,
+     'hermes': HermesLossScale,
++    'hermes_plus': HermesPlusLossScale,
++    'url_dubble': UrlDubbleLossScale,
++    'detail_desc': DetailLossScale,
+     'qwen': QwenLossScale,
+     'agentflan': AgentFlanLossScale,
+     'alpha_umi': AlphaUmiLossScale,
++    'ssf_vc': SSFVCLossScale,
++    'video_script': VideoScriptLossScale,
++    'exclude_span': ExcludeSpanLossScale
+ }
+ 
+ for k, v in loss_scale_map.items():

@@ -1,8 +1,39 @@
-.DS_Store
-Thumbs.db
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Training & Evaluation Artifacts
+checkpoints/
+outputs/
+eval_outputs/
+logs/
+mlruns/
+wandb/
 *.log
+*.parquet
+*.safetensors
+*.pt
+*.bin
+
+# Credentials & Local Secrets
+.env
+*.pem
+*.key
+*service_account*.json
+*credentials*.json
+
+# Project Page / Frontend & Backup Assets
 node_modules/
-.idea/
-.vscode/
 images_original_backup/
 static/images_original_backup/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
