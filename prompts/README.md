@@ -11,7 +11,8 @@ VisionCreator-R1 structures multi-turn visual generation and reflection around f
 | `prompts/utpcr_single_v2.md` | RPCO Stage 1 SFT & RL | Single-image UTPCR closed-loop system prompt |
 | `prompts/utpcr_single_data_v3.md` | Data Pipeline | Single-image trajectory rollout & synthesis prompt |
 | `prompts/utpcr_multi_v5.md` | RPCO Stage 2 SFT & Stage 3 RL | Unified single-image & multi-image UTPCR system prompt |
-| `prompts/utpcr_eval_v7.md` | VCR-Bench Evaluation | Standard evaluation system prompt used by `evaluation/vcr_bench/infer.py` |
+| `prompts/utpcr_eval_v7.md` | VCR-Bench Evaluation (R1) | Standard evaluation system prompt used by `evaluation/vcr_bench/infer.py` |
+| `prompts/utpcr_s1_v9.md` | VisionCreator-S1 RL & Eval | Extended UTPCR system prompt paired with Dual-Skills injection (`rl_s1/verl/skills/data/*.json`) |
 
 ## Reusing This Stack for VisionCreator (UTPC, CVPR Findings 2026)
 

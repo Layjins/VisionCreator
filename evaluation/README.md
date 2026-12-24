@@ -41,7 +41,7 @@ python3 evaluation/vcr_bench/infer.py \
     --output-dir ./eval_outputs/smoke_single \
     --limit 5
 
-# Full evaluation across all three VCR-Bench subsets
+# Full evaluation across all three VCR-Bench subsets (VisionCreator-R1)
 for SPLIT in single_img multi_img img2img; do
     python3 evaluation/vcr_bench/infer.py \
         --benchmark ./datasets/VCR-Bench/${SPLIT}/test.parquet \
@@ -52,6 +52,22 @@ for SPLIT in single_img multi_img img2img; do
         --t2i-url http://127.0.0.1:9022/text2image \
         --i2i-url http://127.0.0.1:9033/image2image \
         --output-dir ./eval_outputs/vcr_r1_${SPLIT} \
+        --max-workers 4
+done
+
+# VisionCreator-S1 evaluation with Dual-Skills injection (supports both evolved S1 skills and training-free ablation)
+for SPLIT in single_img multi_img img2img; do
+    python3 evaluation/vcr_bench/infer.py \
+        --benchmark ./datasets/VCR-Bench/${SPLIT}/test.parquet \
+        --system-prompt prompts/utpcr_s1_v9.md \
+        --skills-json rl_s1/verl/skills/data/vision_agent_skills_tool1128.json \
+        --skill-retrieval-mode model_judge \
+        --model-name VisionCreator-S1 \
+        --api-base http://127.0.0.1:8000/v1 \
+        --api-key EMPTY \
+        --t2i-url http://127.0.0.1:9022/text2image \
+        --i2i-url http://127.0.0.1:9033/image2image \
+        --output-dir ./eval_outputs/vcr_s1_${SPLIT} \
         --max-workers 4
 done
 ```

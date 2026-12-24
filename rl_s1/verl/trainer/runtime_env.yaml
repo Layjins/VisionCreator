@@ -1,0 +1,16 @@
+# Generic Ray runtime environment for VisionCreator-R1 RL training.
+# Note: Cluster-specific NCCL/IB settings (such as NCCL_SOCKET_IFNAME or NCCL_IB_HCA)
+# are intentionally omitted here so training works out of the box on arbitrary GPU clusters.
+# Pass extra cluster-specific variables via your shell or `RAY_RUNTIME_ENV_JSON` if needed.
+working_dir: ./
+excludes:
+  - "/.git/"
+  - "/checkpoints/"
+  - "/outputs/"
+  - "/logs/"
+  - "/mlruns/"
+  - "/wandb/"
+env_vars:
+  TORCH_NCCL_AVOID_RECORD_STREAMS: "1"
+  CUDA_DEVICE_MAX_CONNECTIONS: "1"
+  TOKENIZERS_PARALLELISM: "false"

@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VisionCreator-S1: Evolving Visual-Generation Agents via Skill-GRPO Optimization</title>
+<meta name="description" content="VisionCreator-S1 (NeurIPS 2026): Evolving native visual-generation agents via Dual-Skills (agent-skills + tool-skills) and nested Skill-GRPO textual-gradient optimization." />
+<meta name="keywords" content="VisionCreator-S1, VisionCreator, NeurIPS 2026, Visual Generation Agent, Dual-Skills, Skill-GRPO, Textual Gradient, UTPCR, VCR-Bench, HKUST, Tencent" />
+
+<!-- Open Graph -->
+<meta property="og:title" content="VisionCreator-S1: Evolving Visual-Generation Agents via Skill-GRPO Optimization" />
+<meta property="og:description" content="Dual-Skills co-evolution and nested four-phase Skill-GRPO optimization for native visual-generation agents (NeurIPS 2026)." />
+<meta property="og:image" content="../static/images/s1/s1.jpg" />
+<meta property="og:type" content="website" />
+
+<link rel="icon" type="image/png" href="../static/images/hunyuan_hkust_logo.png" />
+<link rel="stylesheet" href="../static/css/style.css" />
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=JetBrains+Mono&display=swap" rel="stylesheet" />
+
+<!-- KaTeX for crisp theorem & equation rendering (reliable DOMContentLoaded + load init) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    function tryRenderMath() {
+      if (typeof renderMathInElement === "function") {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "\\(", right: "\\)", display: false }
+          ],
+          throwOnError: false,
+          strict: false
+        });
+      }
+    }
+    tryRenderMath();
+    window.addEventListener("load", tryRenderMath);
+  });
+</script>
+
+<style>
+  /* Shared series bar & page-scoped styles matching VisionCreator & VisionCreator-R1 */
+  .series-bar {
+    background: #111827;
+    color: #d1d5db;
+    font-size: 13.5px;
+    padding: 9px 16px;
+    text-align: center;
+    border-bottom: 1px solid #1f2937;
+  }
+  .series-bar .series-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .series-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #cbd5e1 !important;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    text-decoration: none !important;
+    transition: all 0.15s ease;
+  }
+  .series-pill:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff !important;
+  }
+  .series-pill.current {
+    background: #1f6feb;
+    border-color: #388bfd;
+    color: #ffffff !important;
+    font-weight: 600;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    align-items: start;
+    margin-top: 22px;
+  }
+  @media (max-width: 860px) {
+    .two-col {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .panel-card {
+    background: #ffffff;
+    border: 1px solid #e6eaf0;
+    border-radius: 12px;
+    padding: 20px 22px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  }
+  .panel-card h3 {
+    font-size: 18px;
+    margin: 0 0 8px;
+    color: #1a1a1a;
+  }
+  .panel-card p {
+    font-size: 14.8px;
+    color: #4b5563;
+    margin: 0 0 12px;
+    line-height: 1.58;
+  }
+
+  .theorem-box {
+    background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+    border: 1px solid #cfe0ff;
+    border-left: 4px solid #1f6feb;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 18px auto;
+    max-width: 960px;
+  }
+  .theorem-box .thm-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1f3b86;
+    margin-bottom: 8px;
+  }
+  .theorem-box p {
+    margin: 8px 0;
+    font-size: 15.2px;
+    color: #2b2b2b;
+  }
+  .math-scroll {
+    overflow-x: auto;
+    padding: 6px 0;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin: 12px 0;
+    border-radius: 10px;
+    border: 1px solid #e6eaf0;
+    background: #ffffff;
+  }
+  table.academic-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: center;
+  }
+  table.academic-table th,
+  table.academic-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid #eef0f4;
+    white-space: nowrap;
+  }
+  table.academic-table thead th {
+    background: #f4f7fb;
+    color: #1f2937;
+    font-weight: 600;
+    border-bottom: 2px solid #dce3ec;
+  }
+  table.academic-table td:first-child,
+  table.academic-table th:first-child {
+    text-align: left;
+    padding-left: 14px;
+  }
+  table.academic-table tr.highlight-row {
+    background: #eef5ff;
+    font-weight: 600;
+  }
+  table.academic-table tr.sep-row td {
+    border-top: 2px solid #dce3ec;
+  }
+  .tag-chip {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #eef2ff;
+    color: #1d4ed8;
+    border: 1px solid #dbe4ff;
+    margin: 0 2px;
+  }
+  .gain-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 4px 4px 0 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== SERIES SWITCHER ============== -->
+<div class="series-bar">
+  <div class="series-inner">
+    <span>VisionCreator Series:</span>
+    <a class="series-pill" href="../index.html">VisionCreator (CVPR Findings 2026)</a>
+    <a class="series-pill" href="../r1/index.html">VisionCreator-R1 (NeurIPS 2026)</a>
+    <a class="series-pill current" href="./index.html">VisionCreator-S1 (NeurIPS 2026)</a>
+  </div>
+</div>
+
+<!-- ============== HERO ============== -->
+<header class="hero">
+  <div class="container">
+    <span class="badge">NeurIPS 2026 · HKUST × Tencent</span>
+    <h1>
+      <span class="accent">VisionCreator-S1</span>: Evolving Visual-Generation Agents via Skill-GRPO Optimization
+    </h1>
+
+    <div class="authors">
+      Jinxiang Lai<sup>1*</sup>, Wenzhe Zhao<sup>2*</sup>, Hualei Zhang<sup>1*</sup>, Zexin Lu<sup>2</sup>,
+      Jian Liu<sup>1</sup>, Jie Zhang<sup>1</sup>, Qinglin Lu<sup>2</sup>, Song Guo<sup>1§</sup>
+    </div>
+    <div class="affiliations">
+      <sup>1</sup>Hong Kong University of Science and Technology &nbsp;·&nbsp; <sup>2</sup>Tencent
+    </div>
+    <div class="notes">
+      <sup>*</sup>Equal contribution &nbsp;·&nbsp;
+      <sup>§</sup>Corresponding author (<code>songguo@cse.ust.hk</code>)
+    </div>
+
+    <div class="affiliation-logos">
+      <img src="../static/images/hunyuan_hkust_logo.png" alt="Tencent Hunyuan and HKUST" loading="eager" fetchpriority="high" decoding="async" />
+    </div>
+
+    <div class="button-row">
+      <a class="btn" href="https://arxiv.org/pdf/2612.01112" target="_blank" rel="noopener">
+        <span class="icon">📚</span> arXiv
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/Layjins/VisionCreator/tree/main/rl_s1" target="_blank" rel="noopener">
+        <span class="icon">💻</span> Code (<code>rl_s1</code>)
+      </a>
+      <a class="btn btn-secondary" href="#method">
+        <span class="icon">⚙️</span> Dual-Skills &amp; Skill-GRPO
+      </a>
+      <a class="btn btn-secondary" href="#results">
+        <span class="icon">📊</span> Results
+      </a>
+      <a class="btn btn-secondary" href="#bibtex">
+        <span class="icon">🔖</span> BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ============== TL;DR & ABSTRACT ============== -->
+<section>
+  <div class="container">
+    <div class="tldr-card">
+      <strong>TL;DR.</strong> Native visual-generation agents struggle during RL because they cannot accumulate reusable experience across rollouts and suffer from reward noise caused by black-box tools' capability boundaries. <strong>VisionCreator-S1</strong> couples <strong>Dual-Skills</strong> (<em>agent-skills</em> for UTPCR self-reflection + <em>tool-skills</em> for world reflection) with <strong>Skill-GRPO</strong>, a nested optimization framework that alternates numerical GRPO updates on policy weights \(\theta\) with a four-phase <strong>textual-gradient S-step</strong> on discrete text skills \(S\), consistently outperforming <strong>VisionCreator-R1</strong> on VCR-Bench, GEdit-Bench, and MultiBanana.
+    </div>
+
+    <h2 class="section-title">Abstract</h2>
+    <div class="abstract-box">
+      <p>
+        Native visual-generation agents now handle long-horizon, multi-image workflows, but face two practical bottlenecks during reinforcement learning (RL) training. First, the inability to accumulate experience across rollouts prevents the agent from leveraging past successes and failures, slowing the evolution of its agent behaviors. Second, the reliance on black-box visual-generation tools introduces tool-induced reward noise, as the policy is unfairly penalized for failures rooted in a tool's inherent capability boundary, leading to unstable and inefficient training.
+        To address these challenges, we propose <b>VisionCreator-S1</b>, an agent that casts skill-augmented RL as a nested optimization problem through two coupled innovations. First, <b>Dual-Skills</b> co-evolves an <i>agent-skill</i> set to reuse self-reflection patterns from historical rollouts, and a <i>tool-skill</i> set that dynamically maps each tool's capability boundary through world-reflection. Second, <b>Skill-GRPO</b> treats discrete text skills as learnable variables. To overcome the non-differentiability of text skills, it gracefully alternates between numerical gradient descent for the policy weights and <i>textual gradient descent</i> for the discrete skill sets. By contrasting high- and low-advantage trajectories, it approximates a direction-consistent textual gradient in the agent's behavior feature space. Extensive experiments on <b>VCR-Bench</b>, <b>GEdit-Bench</b>, and <b>MultiBanana</b> demonstrate that VisionCreator-S1 consistently outperforms the skill-free baseline VisionCreator-R1.
+      </p>
+    </div>
+
+    <div class="stats">
+      <div class="stat-item"><span class="num">Dual-Skills</span><span class="label">Agent-Skills + Tool-Skills</span></div>
+      <div class="stat-item"><span class="num">4-Phase</span><span class="label">Textual-Gradient S-Step</span></div>
+      <div class="stat-item"><span class="num">0.725</span><span class="label">VCR-Bench Multi (Gemini Judge)</span></div>
+      <div class="stat-item"><span class="num">0.897</span><span class="label">VCR-Bench Single (Qwen235B)</span></div>
+      <div class="stat-item"><span class="num">7.39</span><span class="label">GEdit-Bench Overall (G_O)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== METHOD: DUAL-SKILLS & SKILL-GRPO ============== -->
+<section id="method" class="alt">
+  <div class="container">
+    <h2 class="section-title">Methodology: Dual-Skills &amp; Skill-GRPO</h2>
+    <p class="section-subtitle">
+      Lifting both UTPCR self-reflection patterns and black-box tool capability boundaries into a learnable variable \(S = (S_{\text{agent}}, S_{\text{tool}})\) co-evolved inside RL.
+    </p>
+
+    <figure class="figure">
+      <img src="../static/images/s1/s1.jpg" alt="VisionCreator-S1 Dual-Skills and Skill-GRPO framework" loading="lazy" decoding="async" />
+      <figcaption class="caption">
+        <b>Figure 1.</b> <b>VisionCreator-S1</b> integrates <b>Dual-Skills</b> (left: per-UTPCR-sub-block <i>Self-reflection Agent-skills</i> + <i>World-reflection Tool-skills</i>) and co-evolves them alongside policy weights \(\theta\) via <b>Skill-GRPO</b> (right: nested <i>Skill-Update → Train → Eval (Accept / Rollback)</i> loop).
+      </figcaption>
+    </figure>
+
+    <div class="two-col">
+      <div class="panel-card">
+        <h3>1. Agent-Skills (\(S_{\text{agent}}\), Self-Reflection)</h3>
+        <p>
+          Rather than compressing an entire 10+ step trajectory into a single unstructured note (<i>naive skill</i>), VisionCreator-S1 extracts structured skills aligned with each UTPCR sub-block (<span class="tag-chip">&lt;plan&gt;</span>, <span class="tag-chip">&lt;think&gt;</span>, <span class="tag-chip">&lt;tool_call&gt;</span>, <span class="tag-chip">&lt;reflection&gt;</span>) across three retrievable layers:
+        </p>
+        <p style="margin-bottom: 0;">
+          <b>(i) General skills</b> for cross-task planning &amp; iteration heuristics;
+          <b>(ii) Task skills</b> for scenario-specific workflows;
+          <b>(iii) Common mistakes</b> capturing recurring pitfalls and fixes.
+        </p>
+      </div>
+
+      <div class="panel-card">
+        <h3>2. Tool-Skills (\(S_{\text{tool}}\), World Reflection)</h3>
+        <p>
+          Replaces static API descriptions with an evolvable capability map recording each black-box tool's strengths, failure boundaries, and recommended usage patterns learned from rollouts.
+        </p>
+        <p style="margin-bottom: 0;">
+          By recognizing tool deficiencies upfront (e.g., routing embedded-text or layout-preserving queries through <code>image2image</code> instead of failing repeatedly on <code>text2image</code>), the agent prevents first-step tool mismatches <b>at the source</b> and decouples tool-induced noise from RL policy gradients.
+        </p>
+      </div>
+    </div>
+
+    <div class="theorem-box" style="margin-top: 24px;">
+      <div class="thm-title">Nested Optimization Formulation &amp; Textual Gradient Coupling</div>
+      <p>
+        Conditioning the policy on learnable Dual-Skills \(\pi_\theta(\tau \mid q, S_{\text{agent}}, S_{\text{tool}})\) turns standard GRPO into a nested optimization problem whose total gradient carries a coupling term dropped by static-prompt methods:
+      </p>
+      <div class="math-scroll">
+        $$\max_\theta\, J\bigl(\theta, S^*(\theta)\bigr), \quad S^*(\theta) = \arg\max_S\, \mathbb{E}_{\tau \sim \pi_\theta(\cdot \mid S)}[R(\tau)], \qquad \frac{dJ}{d\theta} = \underbrace{\left.\frac{\partial J}{\partial \theta}\right|_{S}}_{\text{GRPO computes}} + \frac{\partial J}{\partial S}\cdot\frac{dS^*}{d\theta}.$$
+      </div>
+    </div>
+
+    <ol class="method-list">
+      <li>
+        <b>Phase A — Textual Gradient in Behavior Feature Space (Condition C1):</b>
+        Using already-collected GRPO rollouts (zero extra rollout cost), a frozen VLM summarizes trajectories into an 8-dimensional behavioral vector \(\phi(\tau)\in\mathbb{R}^8\) and contrasts top-\(K\) positive vs. top-\(K\) negative advantage rollouts to emit candidate skills aligned with
+        $$\nabla_\phi J := \mathbb{E}_{\tau\sim\pi_\theta(\cdot\mid S)}\!\bigl[A(\tau)\,\phi(\tau)\bigr] = \mathbb{E}_{A&gt;0}\!\bigl[|A(\tau)|\phi(\tau)\bigr] - \mathbb{E}_{A&lt;0}\!\bigl[|A(\tau)|\phi(\tau)\bigr].$$
+      </li>
+      <li>
+        <b>Phase B — Structural &amp; Semantic Constraints (Representation Bound, C2):</b>
+        Filters merged candidates \(C = C_{\text{A}} \cup C_{\text{D}}\) with a per-layer structural cap \(|\Delta S| \le K_{\max}\) and cosine sentence-embedding deduplication \(d_{\text{sim}}(c, c') \le \delta_{\text{sim}} = 0.85\).
+      </li>
+      <li>
+        <b>Phase C — Evaluation Gate with Shrink / Rollback (Behavioral Safety Net, C2 &amp; C3):</b>
+        Validates candidate skill bank \(S_{\text{cand}} = S_t \oplus C_{\text{B}}\) on a held-out set: accepts if \(\mathrm{Eval}(\pi_\theta, S_{\text{cand}}) \ge \mathrm{Eval}(\pi_\theta, S_t) - \varepsilon\) (\(\varepsilon = 0.01\)), otherwise triggers <code>Shrink</code> (keeping top-1 skill) or rolls back to \(S_t\) (empirical rejection rate \(p_{\max} = 0.086 \le 0.1\)).
+      </li>
+      <li>
+        <b>Phase D — Validation-Failure Supplement (Train–Validation Coverage):</b>
+        Extracts complementary candidate skills \(C_{\text{D}}\) from low-reward validation failure trajectories \(\mathcal{F}_{\text{val}} = \{\tau \in \mu_{\text{val}} : R(\tau) &lt; \tau_{\text{fail}}\}\) and merges them with \(C_{\text{A}}\) before Phase B deduplication, contracting distribution-shift bias \(d_{\mathrm{TV}}(\mu_{\text{train}}, \mu_{\text{val}})\).
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============== THEORETICAL GUARANTEES ============== -->
+<section>
+  <div class="container">
+    <h2 class="section-title">Theoretical Analysis: BCA Error Bound for Skill-GRPO</h2>
+    <p class="section-subtitle">
+      Formal direction consistency, dual-source distribution-shift contraction, and joint block-coordinate ascent guarantees.
+    </p>
+
+    <div class="theorem-box">
+      <div class="thm-title">Proposition 1 &amp; Theorem 1 (Direction Consistency &amp; Dual-Source Fusion Bound)</div>
+      <p>
+        Under the Linear Feature Assumption with signal-to-noise ratio \(\rho &gt; 1\), the Phase-A update satisfies
+        \(\cos\angle(\Delta S_{\text{A}}, \partial J/\partial S) \ge \frac{\rho - 1}{\rho + 1} &gt; 0\)
+        (empirically \(\hat{\rho} = 3.1 \implies \cos\angle \ge 0.51\)). Merging Phase A and Phase D with fraction \(\alpha \in (0,1)\) contracts approximation error to
+        \(\varepsilon_{\text{approx}}^{\text{S-GRPO}} \le (1-\alpha)\,\varepsilon_{\text{approx}}^{\text{A-only}} + \alpha\,\varepsilon_{\text{val-sampling}}\),
+        where \(\varepsilon_{\text{val-sampling}} = O(1/\sqrt{|\mathcal{F}_{\text{val}}|})\).
+      </p>
+    </div>
+
+    <div class="theorem-box">
+      <div class="thm-title">Theorem 2 (BCA Error Bound for Joint Sequence \(\{(\theta_t, S_t)\}_{t=0}^{T-1}\))</div>
+      <p>
+        Combining Phases A+D direction consistency, Phase B+C boundedness/safety net (\(p_{\max}\varepsilon\)), and upper-level GRPO sufficient ascent (\(\varepsilon_\theta = O(1/\sqrt{N_{\text{group}}})\)):
+      </p>
+      <div class="math-scroll">
+        $$J(\theta_T, S_T) \;\ge\; J(\theta_0, S_0) + \sum_{t=0}^{T-1}\!\bigl[\rho_\theta\|\nabla_\theta J\|^2 + \rho_S\|\nabla_\phi J\|^2\bigr] - T\bigl(\varepsilon_{\text{approx}}^{\text{S-GRPO}} + p_{\max}\varepsilon + \varepsilon_\theta\bigr).$$
+      </div>
+      <p style="font-size: 14.3px; color: #4b5563;">
+        With measured \(p_{\max} = 0.086\) and \(\varepsilon = 0.01\), the safety-net floor \(p_{\max}\varepsilon = 8.6\times 10^{-4}\) is over an order of magnitude smaller than the empirical gains on VCR-Bench.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============== EXPERIMENTAL RESULTS ============== -->
+<section id="results" class="alt">
+  <div class="container">
+    <h2 class="section-title">Experimental Results &amp; Systematic Ablations</h2>
+    <p class="section-subtitle">
+      VisionCreator-S1 ranks #1 in every cell on VCR-Bench under both VLM judges and transfers cleanly to GEdit-Bench and MultiBanana.
+    </p>
+
+    <!-- Table 1: Main VCR-Bench -->
+    <div class="panel-card">
+      <h3>1. Main Comparison on VCR-Bench (Dual Independent VLM Judges &amp; Progressive Chain)</h3>
+      <div style="margin-bottom: 10px;">
+        <span class="gain-badge">vs. R1 (Gemini Judge): Single +0.028 · Multi +0.025 · Img2Img +0.024</span>
+        <span class="gain-badge">vs. R1 (Qwen235B Judge): Single +0.039 · Multi +0.029 · Img2Img +0.022</span>
+      </div>
+      <div class="table-wrap">
+        <table class="academic-table">
+          <thead>
+            <tr>
+              <th rowspan="2">#</th>
+              <th rowspan="2">Method</th>
+              <th colspan="3">Gemini-2.5 Pro Judge</th>
+              <th colspan="3">Qwen3-VL-235B Judge</th>
+              <th colspan="3">Average</th>
+            </tr>
+            <tr>
+              <th>Single</th><th>Multi</th><th>Img2img</th>
+              <th>Single</th><th>Multi</th><th>Img2img</th>
+              <th>Single</th><th>Multi</th><th>Img2img</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td><td>Qwen-Image-Fast</td>
+              <td>0.505</td><td>0.480</td><td>0.672</td>
+              <td>0.795</td><td>0.561</td><td>0.632</td>
+              <td>0.650</td><td>0.521</td><td>0.652</td>
+            </tr>
+            <tr>
+              <td>2</td><td>Qwen3-VL-32B</td>
+              <td>0.500</td><td>0.601</td><td>0.806</td>
+              <td>0.835</td><td>0.717</td><td>0.740</td>
+              <td>0.668</td><td>0.659</td><td>0.773</td>
+            </tr>
+            <tr>
+              <td>3</td><td>Gemini-2.5 Pro</td>
+              <td>0.515</td><td>0.649</td><td>0.816</td>
+              <td>0.844</td><td>0.783</td><td>0.737</td>
+              <td>0.680</td><td>0.716</td><td>0.777</td>
+            </tr>
+            <tr class="sep-row">
+              <td>4</td><td>VisionCreator-R1</td>
+              <td>0.532</td><td>0.700</td><td>0.836</td>
+              <td>0.858</td><td>0.832</td><td>0.750</td>
+              <td>0.695</td><td>0.766</td><td>0.793</td>
+            </tr>
+            <tr>
+              <td>5</td><td>SkillRL-VG (naive skills, failure-only)</td>
+              <td>0.528</td><td>0.697</td><td>0.834</td>
+              <td>0.855</td><td>0.829</td><td>0.748</td>
+              <td>0.692</td><td>0.763</td><td>0.791</td>
+            </tr>
+            <tr>
+              <td>6</td><td>S1 w/ failure-only (UTPCR sub-block)</td>
+              <td>0.548</td><td>0.711</td><td>0.844</td>
+              <td>0.877</td><td>0.845</td><td>0.758</td>
+              <td>0.713</td><td>0.778</td><td>0.801</td>
+            </tr>
+            <tr>
+              <td>7</td><td>S1 w/ Dual-Skills + failure-only</td>
+              <td>0.550</td><td>0.717</td><td>0.852</td>
+              <td>0.879</td><td>0.852</td><td>0.764</td>
+              <td>0.715</td><td>0.784</td><td>0.808</td>
+            </tr>
+            <tr>
+              <td>8</td><td>S1 w/ Skill-GRPO w/o Phase D</td>
+              <td>0.554</td><td>0.706</td><td>0.848</td>
+              <td>0.885</td><td>0.844</td><td>0.763</td>
+              <td>0.720</td><td>0.775</td><td>0.806</td>
+            </tr>
+            <tr class="highlight-row">
+              <td>9</td><td>S1 w/ Skill-GRPO (Full, Ours)</td>
+              <td><b>0.560</b></td><td><b>0.725</b></td><td><b>0.860</b></td>
+              <td><b>0.897</b></td><td><b>0.861</b></td><td><b>0.772</b></td>
+              <td><b>0.728</b></td><td><b>0.793</b></td><td><b>0.816</b></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- External Benchmarks: GEdit & MultiBanana -->
+    <div class="two-col">
+      <div class="panel-card">
+        <h3>2. Image Editing on GEdit-Bench</h3>
+        <p>VisionCreator-S1 lifts R1's <code>7.60 / 7.33 / 7.23</code> to <b><code>7.72 / 7.41 / 7.39</code></b>, taking first place on both semantic consistency (<code>G_SC</code>) and overall score (<code>G_O</code>).</p>
+        <div class="table-wrap">
+          <table class="academic-table">
+            <thead>
+              <tr><th>Model</th><th>G_SC ↑</th><th>G_PQ ↑</th><th>G_O ↑</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Gemini 2.0</td><td>6.73</td><td>6.61</td><td>6.32</td></tr>
+              <tr><td>BAGEL</td><td>7.36</td><td>6.83</td><td>6.52</td></tr>
+              <tr><td>FLUX.1 Kontext Pro</td><td>7.02</td><td><b>7.60</b></td><td>6.56</td></tr>
+              <tr><td>Step1X-Edit</td><td>7.66</td><td>7.35</td><td>6.97</td></tr>
+              <tr class="sep-row"><td>Qwen-Image-Fast</td><td>7.26</td><td>7.34</td><td>7.03</td></tr>
+              <tr><td>+ VisionCreator-R1</td><td>7.60</td><td>7.33</td><td>7.23</td></tr>
+              <tr class="highlight-row"><td>+ VisionCreator-S1 (Ours)</td><td><b>7.72</b></td><td>7.41</td><td><b>7.39</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>3. Multi-Reference Generation on MultiBanana</h3>
+        <p>Improves over VisionCreator-R1 on <b>all 6 categories</b> (+0.04 to +0.45 pts), and surpasses closed-source <code>Nano Banana</code> on 4 of 6 categories using open-source <code>Qwen-Image-Fast</code>.</p>
+        <div class="table-wrap">
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>1-Obj</th><th>2-Obj</th><th>X-Obj</th>
+                <th>X-1+Loc</th><th>X-1+Glob</th><th>X-1+BG</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Nano Banana</td><td>7.817</td><td>4.891</td><td>4.453</td><td>4.118</td><td>4.698</td><td>3.575</td></tr>
+              <tr><td>GPT-Image-1</td><td>7.804</td><td><b>6.585</b></td><td><b>5.086</b></td><td><b>5.147</b></td><td><b>5.757</b></td><td><b>5.019</b></td></tr>
+              <tr class="sep-row"><td>Qwen-Image-Fast</td><td>7.276</td><td>3.489</td><td>2.067</td><td>2.001</td><td>2.260</td><td>2.011</td></tr>
+              <tr><td>+ VisionCreator-R1</td><td>7.891</td><td>4.834</td><td>4.133</td><td>3.914</td><td>4.062</td><td>3.603</td></tr>
+              <tr class="highlight-row"><td>+ VisionCreator-S1</td><td><b>7.928</b></td><td><u>5.106</u></td><td><u>4.347</u></td><td><u>4.243</u></td><td><u>4.508</u></td><td><u>3.945</u></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ablations: Training-Free + Four Phases + Top-K -->
+    <div class="two-col">
+      <div class="panel-card">
+        <h3>4. Training-Free Skill Ablation (Frozen Qwen3-VL-32B)</h3>
+        <p>Injecting Dual-Skills into the system prompt with <b>no RL training</b> already improves Single / Multi / Img2img from <code>0.835 / 0.717 / 0.740</code> to <b><code>0.850 / 0.741 / 0.755</code></b>.</p>
+        <div class="table-wrap">
+          <table class="academic-table">
+            <thead>
+              <tr><th>#</th><th>Injected Skills</th><th>Single ↑</th><th>Multi ↑</th><th>Img2img ↑</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>0</td><td>None</td><td>0.835</td><td>0.717</td><td>0.740</td></tr>
+              <tr><td>1</td><td>Naive skills (whole-trajectory)</td><td>0.841</td><td>0.725</td><td>0.743</td></tr>
+              <tr><td>2</td><td>Agent-skills (UTPCR sub-block)</td><td>0.848</td><td>0.732</td><td>0.747</td></tr>
+              <tr class="highlight-row"><td>3</td><td>Dual-Skills (agent + tool)</td><td><b>0.850</b></td><td><b>0.741</b></td><td><b>0.755</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>5. Four-Phase Ablation &amp; Top-\(K\) Sensitivity</h3>
+        <p>Phase A resolves direction bias; Phase B stabilizes representation; Phase D delivers the largest single-component gain (Multi <code>+0.022</code>); \(K=5\) achieves the optimal bias–variance sweet spot.</p>
+        <div class="table-wrap">
+          <table class="academic-table">
+            <thead>
+              <tr><th>Config (Phase C always on)</th><th>A</th><th>B</th><th>D</th><th>Single</th><th>Multi</th><th>Img2img</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Failure-only baseline</td><td>—</td><td>—</td><td>—</td><td>0.877</td><td>0.845</td><td>0.758</td></tr>
+              <tr><td>Phase A only</td><td>✓</td><td>—</td><td>—</td><td>0.884</td><td>0.839</td><td>0.761</td></tr>
+              <tr><td>Phase A + B (\(K=3 / \mathbf{5} / 10\))</td><td>✓</td><td>✓</td><td>—</td><td><b>0.885</b></td><td><b>0.844</b></td><td><b>0.763</b></td></tr>
+              <tr class="highlight-row"><td>Phase A + B + D (Full)</td><td>✓</td><td>✓</td><td>✓</td><td><b>0.897</b></td><td><b>0.861</b></td><td><b>0.772</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== BibTeX ============== -->
+<section id="bibtex">
+  <div class="container">
+    <h2 class="section-title">BibTeX</h2>
+    <p class="section-subtitle">If you find VisionCreator-S1, VisionCreator-R1, or VisionCreator useful in your research, please consider citing:</p>
+    <button id="copy-bibtex" class="copy-btn">Copy</button>
+    <pre class="bibtex-box" id="bibtex-code">@inproceedings{lai2026visioncreators1,
+  title     = {VisionCreator-S1: Evolving Visual-Generation Agents via Skill-GRPO Optimization},
+  author    = {Lai, Jinxiang and Zhao, Wenzhe and Zhang, Hualei and Lu, Zexin
+               and Liu, Jian and Zhang, Jie and Lu, Qinglin and Guo, Song},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026}
+}
+
+@inproceedings{lai2026visioncreatorr1,
+  title     = {VisionCreator-R1: A Reflection-Enhanced Native Visual-Generation Agentic Model},
+  author    = {Lai, Jinxiang and Zhao, Wenzhe and Lu, Zexin and Zhang, Hualei
+               and Yang, Qinyu and Quan, Rongwei and Li, Zhimin and Shao, Shuai
+               and Guo, Song and Lu, Qinglin},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026}
+}
+
+@inproceedings{lai2026visioncreator,
+  title     = {VisionCreator: A Native Visual-Generation Agentic Model
+               with Understanding, Thinking, Planning and Creation},
+  author    = {Lai, Jinxiang and Lu, Zexin and He, Jiajun and Quan, Rongwei
+               and Zhao, Wenzhe and Yang, Qinyu and Chen, Qi and Lin, Qin
+               and Li, Chuyue and Gao, Tao and Shan, Yuhao and Shao, Shuai
+               and Guo, Song and Lu, Qinglin},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Findings},
+  year      = {2026}
+}</pre>
+  </div>
+</section>
+
+<!-- ============== Footer ============== -->
+<footer>
+  <div class="container">
+    Website template inspired by <a href="https://nerfies.github.io/" target="_blank">Nerfies</a>
+    and <a href="https://ddz16.github.io/crpo.github.io/" target="_blank">CRPO</a>.
+    © 2026 VisionCreator Series · HKUST &amp; Tencent.
+  </div>
+</footer>
+
+<script src="../static/js/main.js"></script>
+</body>
+</html>

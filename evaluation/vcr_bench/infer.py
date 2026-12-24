@@ -237,6 +237,59 @@ def load_benchmark_tasks(path: Path) -> List[Dict[str, Any]]:
     return tasks
 
 
+def load_skill_memory(skills_json_path: str, retrieval_mode: str = "all_in_prompt"):
+    """Load SkillsOnlyMemory from rl_s1/verl/skills/skill_memory.py without requiring full verl install."""
+    import importlib.util
+
+    skill_mem_py = Path(__file__).resolve().parents[2] / "rl_s1" / "verl" / "skills" / "skill_memory.py"
+    if not skill_mem_py.is_file():
+        raise FileNotFoundError(f"S1 skill_memory.py not found at {skill_mem_py}")
+    spec = importlib.util.spec_from_file_location("vcr_s1_skill_memory", str(skill_mem_py))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.SkillsOnlyMemory(
+        skills_json_path=skills_json_path,
+        retrieval_mode=retrieval_mode,
+        enable_hot_reload=False,
+    )
+
+
+def inject_skills_into_system_prompt(
+    base_system_prompt: str,
+    query: str,
+    skill_memory: Any = None,
+    retrieval_mode: str = "all_in_prompt",
+    top_k_general: int = 6,
+    client: Optional[OpenAI] = None,
+    model_name: str = "",
+) -> str:
+    """Retrieve relevant Dual-Skills for `query` and append them to the UTPCR system prompt."""
+    if skill_memory is None:
+        return base_system_prompt
+
+    classify_fn = None
+    if retrieval_mode == "model_judge" and client is not None and model_name:
+        def _classify(cls_msgs: List[Dict[str, str]]) -> str:
+            cls_resp = client.chat.completions.create(
+                model=model_name,
+                messages=cls_msgs,
+                temperature=0.0,
+                max_tokens=128,
+            )
+            return cls_resp.choices[0].message.content or ""
+        classify_fn = _classify
+
+    retrieved = skill_memory.retrieve(
+        task_description=query,
+        top_k=top_k_general,
+        classify_fn=classify_fn,
+    )
+    skill_block = skill_memory.format_for_prompt(retrieved)
+    if not skill_block:
+        return base_system_prompt
+    return f"{base_system_prompt.rstrip()}\n\n{skill_block}"
+
+
 def run_single_task(
     task: Dict[str, Any],
     system_prompt: str,
@@ -248,7 +301,19 @@ def run_single_task(
     temperature: float,
     max_tokens: int,
     image_root: Optional[Path] = None,
+    skill_memory: Any = None,
+    skill_retrieval_mode: str = "all_in_prompt",
+    skill_top_k_general: int = 6,
 ) -> Dict[str, Any]:
+    effective_system_prompt = inject_skills_into_system_prompt(
+        base_system_prompt=system_prompt,
+        query=task["query"],
+        skill_memory=skill_memory,
+        retrieval_mode=skill_retrieval_mode,
+        top_k_general=skill_top_k_general,
+        client=client,
+        model_name=model_name,
+    )
     user_content: List[Dict[str, Any]] = []
     for img_src in task.get("input_images", []):
         data_uri = image_url_to_data_uri(img_src)
@@ -257,11 +322,11 @@ def run_single_task(
     user_content.append({"type": "text", "text": task["query"]})
 
     api_messages: List[Dict[str, Any]] = [
-        {"role": "system", "content": system_prompt},
+        {"role": "system", "content": effective_system_prompt},
         {"role": "user", "content": user_content},
     ]
     saved_messages: List[Dict[str, Any]] = [
-        {"role": "system", "content": [{"type": "text", "text": system_prompt}]},
+        {"role": "system", "content": [{"type": "text", "text": effective_system_prompt}]},
         {"role": "user", "content": [{"type": "text", "text": task["query"]}]},
     ]
 
@@ -368,11 +433,30 @@ def main():
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--max-tokens", type=int, default=4096)
     parser.add_argument("--limit", type=int, default=0, help="Optional max samples to run (0=all)")
+    parser.add_argument(
+        "--skills-json",
+        default="",
+        help="Optional VisionCreator-S1 Dual-Skills JSON path (e.g., rl_s1/verl/skills/data/vision_agent_skills_tool1128.json)",
+    )
+    parser.add_argument(
+        "--skill-retrieval-mode",
+        choices=["all_in_prompt", "model_judge", "template"],
+        default="all_in_prompt",
+        help="Skill retrieval mode when --skills-json is provided (default: all_in_prompt)",
+    )
+    parser.add_argument("--skill-top-k-general", type=int, default=6, help="Max general skills to inject")
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     system_prompt = Path(args.system_prompt).read_text(encoding="utf-8")
+    skill_memory = None
+    if args.skills_json:
+        skill_memory = load_skill_memory(
+            args.skills_json,
+            retrieval_mode=args.skill_retrieval_mode,
+        )
+        print(f"Loaded S1 Dual-Skills from {args.skills_json} (mode={args.skill_retrieval_mode}, counts={skill_memory.get_skill_count()})")
     benchmark_path = Path(args.benchmark)
     tasks = load_benchmark_tasks(benchmark_path)
     if args.limit > 0:
@@ -395,6 +479,9 @@ def main():
             temperature=args.temperature,
             max_tokens=args.max_tokens,
             image_root=benchmark_path.parent,
+            skill_memory=skill_memory,
+            skill_retrieval_mode=args.skill_retrieval_mode,
+            skill_top_k_general=args.skill_top_k_general,
         )
         out_path = out_dir / f"{task['id']}.json"
         out_path.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")

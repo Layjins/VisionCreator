@@ -1,0 +1,39 @@
+tools:
+  - class_name: "verl.tools.sandbox_text2image_tools.SandboxText2ImageTool"
+    config:
+      type: native
+    tool_schema:
+      type: "function"
+      function:
+        name: "text2image_tool"
+        description: "专业AI图像生成工具 - 智能图像创作助手。适用于内容创作、设计制作、营销素材等场景，能够根据文本描述生成高质量图像，支持多种尺寸规格和创作风格。核心优势：精准文本理解、丰富视觉表现。\\n\\n参数说明：\\n- prompt (str, 必需): 图像生成的文字描述提示词\\n  * 建议长度：10-256字符，过短缺乏细节，过长会被截断\\n  * 内容要求：描述清晰、细节丰富，包含主体、风格、色彩、构图等要素\\n- size (str, 可选, 默认\\\"1024x1024\\\"): 生成图像的尺寸规格\\n  * \\\"1024x1024\\\": 方形格式，适用于人物参考图、头像等\\n  * \\\"1024x768\\\": 标准横屏格式，适用于常规横向展示\\n  * \\\"768x1024\\\": 标准竖屏格式，适用于移动端竖向展示\\n  * 重要限制：仅支持以上几种尺寸，不接受其他任何尺寸输入\\n\\n返回格式：\\n- content: 包含生成的图像URL链接\\n- result: 包含图像ID、创建时间等元数据信息\\n- code: 执行状态码（0表示成功）\\n- msg: 执行状态消息\\n\\n使用建议：\\n- 提示词越详细，生成效果越精准"
+        parameters:
+          type: "object"
+          properties:
+            prompt:
+              type: "string"
+            size:
+              type: "string"
+              description: "image size , eg: '1024x1024' "
+          required: ["prompt"]
+  - class_name: "verl.tools.sandbox_image2image_tools.SandboxImage2ImageTool"
+    config:
+      type: native
+    tool_schema:
+      type: "function"
+      function:
+        name: "image2image_tool"
+        description: "专业图像编辑与一致性生成工具 - 适用于图像编辑任务，视频短片、静态绘本中的需要保持主角一致性的关键帧生成（先使用text2image_tool生成角色图，然后使用image2image_tool的consistency模式生成分镜图），支持单图编辑、单图一致性、多图一致性生成多种模式。本工具应该被用于做图片编辑和一致性生成任务，而不是用来做图片理解。\n\n参数说明：\n- prompt (str, 必需): 图像处理的文本提示，描述期望的编辑效果或生成要求。首先你得根据任务类型来借鉴不同的模版来提供最终的提示词，模板有：\n  1. 图像编辑提示词模版: 当用户提供图片并给出编辑要求时，明确编辑目标，即在[具体区域/对象]执行[添加 / 移除 / 替换 / 重绘 / 风格迁移 / 合成]操作，使之变为[期望的新元素或效果]。\n  2. 风格转化提示词模版: 将提供的[主题]照片转换为[艺术家/艺术风格]的艺术风格。保留原始构图，但以[风格元素描述]的方式进行渲染。\n  3. 多张图片组合：通过组合提供的图像中的元素来创建一个新图像。从图像1中提取一个元素，并将其与/放置到图像2中的一个元素上。最终生成的图像应该符合描述中所提到的最终场景。\n  4. 保留关键细节:使用提供的图像，将[图像2中的元素]放置到[图像1中的元素]上。确保[图像1中的元素]的特征完全不发生改变。添加的元素应该[关于元素如何整合的描述]。\n  * 建议长度：10-500字符，描述越详细效果越精准\n  * 用摄影和电影语言来控制构图。例如wide-angle shot、macro shot、low-angle perspective等字词。\n  * 语言支持：支持中英文提示，建议使用具体描述词汇\n- img_url (str|List[str], 必需): 输入图像的URL地址或URL列表\n  * edit模式：单张图片URL\n  * consistency模式：多张图片URL列表，用于多图一致性生成\n  * 格式支持：JPG、PNG、WebP等主流图像格式\n  * 尺寸限制：建议单张图片不超过10MB，分辨率不超过4096x4096\n- mode (str, 可选, 默认\"consistency\"): 处理模式选择\n  * \"edit\": 单图编辑模式，适用于对单张图片的精确修改\n  * \"consistency\": 多图一致性生成模式，适用于参考多张图片生成一致风格的新图像\n\n返回格式：\n- content: 包含生成图像的完整信息\n  * type: 内容类型标识（\"image\"）\n  * value: 图像URL地址或base64数据\n  * suffix: 文件扩展名（\"png\"）\n  * format: 数据格式标识（\"url\"）\n- result: 扩展结果信息，包含图像URL\n- code: 执行状态码（0表示成功）\n- msg: 执行状态消息\n\n使用建议：\n- 单图编辑：使用edit模式，提供清晰的编辑指令，无需指定尺寸\n- 多图一致性：使用consistency模式，提供参考图片列表，无需指定尺寸\n- 提示优化：使用具体描述词，避免模糊表达，可参考专业设计术语"
+        parameters:
+          type: "object"
+          properties:
+            prompt:
+              type: "string"
+              description: "Text instruction for image editing, describing the desired modification effect or generated content. Recommended length: 10-500 characters, clear and specific description, including key visual elements, style, color requirements, etc."
+            img_url:
+              type: "string"
+              description: "Input image URL or list of image URLs. For edit mode: single image URL, supports http/https links or base64 format. For consistency mode: 1-3 image URL list for reference image consistency generation."
+            mode:
+              type: "string"
+              description: "Processing mode identifier. 'edit': single image editing mode, suitable for image modification, content adjustment, etc. 'consistency': multi-image consistency generation mode, suitable for keyframe generation, style unification, etc."
+          required: ["prompt","img_url"]

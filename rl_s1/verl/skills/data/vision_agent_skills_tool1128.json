@@ -1,0 +1,433 @@
+{
+  "general_skills": [
+    {
+      "skill_id": "gen_001",
+      "title": "Tool Selection Accuracy",
+      "when_to_apply": "Before every tool call",
+      "tags": {
+        "plan": "为每个子任务选择最合适的工具：文生图任务用text2image_tool，基于参考图的编辑/合成任务必须用image2image_tool（严禁使用文生图工具），确保工具功能与任务目标匹配",
+        "think": "在决定下一步之前，先分析当前任务是否有参考图，有参考图则必须选用图像编辑工具，无参考图才考虑文生图工具",
+        "tool_call": "调用工具前确认工具名称和参数格式正确，确保工具选择与plan中的规划一致"
+      }
+    },
+    {
+      "skill_id": "gen_002",
+      "title": "Prompt Precision",
+      "when_to_apply": "When constructing tool input parameters",
+      "tags": {
+        "think": "构造prompt前，从用户query中提取关键要素：主体、动作、场景、风格、颜色、构图、文字要求等，确保不遗漏任何关键信息",
+        "tool_call": "在prompt中清晰、具体、详尽地描述所需内容，包括风格（如写实/卡通/水彩）、构图（如居中/左侧）、色调、光照等细节。编辑任务的prompt需写明要编辑的内容，以及用户明确要求保留的元素"
+      }
+    },
+    {
+      "skill_id": "gen_003",
+      "title": "Iterative Refinement",
+      "when_to_apply": "After receiving tool output",
+      "tags": {
+        "reflection": "对工具输出进行多维度评估，识别不符合用户需求的具体维度（主体、风格、属性、场景、动作、文字等），为后续优化提供明确方向",
+        "think": "基于reflection结论分析不符合的原因：是prompt描述不够具体？是工具选择不当？还是需要切换策略（如文生图连续3次失败后切换到图生图编辑）？制定针对性的优化方案"
+      }
+    },
+    {
+      "skill_id": "gen_004",
+      "title": "Consistency Priority",
+      "when_to_apply": "When performing multi-step image operations",
+      "tags": {
+        "plan": "需要保持主体一致性时，先规划生成角色基准图（使用text2image或image2image consistency模式），后续帧都基于该基准图使用image2image consistency模式生成",
+        "tool_call": "在多步图像操作中，始终引用之前的输出作为参考图输入，保持视觉风格、色调和主体外观的一致性",
+        "reflection": "检查多张图片之间的主体一致性、风格一致性、场景一致性，若有参考图还需对比生成图与参考图的一致性"
+      }
+    },
+    {
+      "skill_id": "gen_005",
+      "title": "Step-by-Step Execution",
+      "when_to_apply": "When facing multi-requirement tasks",
+      "tags": {
+        "plan": "将复杂任务分解为顺序可执行的子步骤，每步有明确的任务目标和计划使用的工具，确保步骤间的依赖关系合理（如先生成角色再生成分镜）",
+        "think": "在每一步完成后，回顾plan中的进度，确认当前步骤已完成再进入下一步。不要试图在一次tool_call中完成过多目标"
+      }
+    },
+    {
+      "skill_id": "gen_006",
+      "title": "Error Recovery",
+      "when_to_apply": "When encountering errors or unsatisfactory results",
+      "tags": {
+        "reflection": "当结果不符合时，仔细定位是哪些维度不符合，区分是内容缺失、属性错误、风格偏差还是一致性问题",
+        "think": "分析失败原因并制定替代方案：优化prompt描述使其更具体？调整工具参数？切换到图生图编辑方式？不要用相同参数重复相同的失败操作",
+        "tool_call": "重试时确保参数已经根据反思结果做出了有针对性的调整"
+      }
+    }
+  ],
+  "task_specific_skills": {
+    "text2single_image": [
+      {
+        "skill_id": "t2i_001",
+        "title": "Detailed Scene Description",
+        "when_to_apply": "When generating a single image from a pure text description",
+        "tags": {
+          "plan": "规划使用text2image_tool，确保在plan中体现需要生成的图片内容要点",
+          "tool_call": "在text2image的prompt中包含完整的场景描述：主体（人物/物体）、动作/姿态、环境/背景、光照条件、艺术风格、构图方式"
+        }
+      },
+      {
+        "skill_id": "t2i_002",
+        "title": "Style Specification",
+        "when_to_apply": "When the user has style preferences or requirements",
+        "tags": {
+          "think": "分析用户query中是否包含风格要求（如写实、卡通、水彩、油画等），若有则需在prompt中明确指定",
+          "tool_call": "在prompt中明确指定艺术风格（如photorealistic, cartoon, watercolor, oil painting），避免模糊的风格描述导致结果不确定",
+          "reflection": "检查生成图片的风格是否与用户要求一致，风格不符时需在重试prompt中强化风格关键词"
+        }
+      },
+      {
+        "skill_id": "t2i_003",
+        "title": "Three-Strike Text2Image Rule",
+        "when_to_apply": "After three failed text2image generation attempts on the same requirement",
+        "tags": {
+          "think": "如果连续三次text2image生成仍不符合reflection要求，必须切换策略：在当前最优结果上使用image2image_tool进行针对性编辑修复",
+          "tool_call": "切换到image2image_tool时，将之前最优的text2image结果作为参考图输入，prompt中只针对不符合的维度进行描述"
+        }
+      }
+    ],
+    "text2multi_image": [
+      {
+        "skill_id": "t2m_001",
+        "title": "Character Anchor Generation",
+        "when_to_apply": "When the task requires generating multiple images with the same character or subject (e.g., '4-panel comic', '8-page picture book')",
+        "tags": {
+          "plan": "第一步规划用text2image_tool生成角色基准图，后续所有帧都规划使用image2image_tool的consistency模式，以基准图为参考生成，确保主体一致性。严禁直接用text2image生成多张图",
+          "tool_call": "后续帧的image2image调用必须将角色基准图作为img_url输入，使用consistency模式",
+          "reflection": "重点检查各帧与角色基准图之间的主体一致性（面部特征、服装、颜色、形态等）"
+        }
+      },
+      {
+        "skill_id": "t2m_002",
+        "title": "Quantity Fulfillment",
+        "when_to_apply": "When the user specifies a target number of images (e.g., '4 panels', '8 pages', '6 scenes')",
+        "tags": {
+          "plan": "在plan中逐一列出每张图的生成步骤，计数确保步骤数量与用户要求的图片数量完全一致",
+          "think": "每完成一张图后，核对已完成数量，确认是否还有未完成的图片",
+          "answer": "在视觉结果汇总中按顺序列出所有生成的图片URL，确保数量与用户要求一致"
+        }
+      },
+      {
+        "skill_id": "t2m_003",
+        "title": "Cross-Image Style Coherence",
+        "when_to_apply": "When generating a series of related images that should look like they belong together",
+        "tags": {
+          "tool_call": "在每张图的生成prompt中使用一致的风格描述词、色彩方案和艺术方向，保持视觉统一",
+          "reflection": "检查各图之间的风格一致性（色调、画风、线条粗细等），不一致时需在prompt中强化统一的风格关键词"
+        }
+      },
+      {
+        "skill_id": "t2m_004",
+        "title": "Narrative Sequencing",
+        "when_to_apply": "When generating sequential visual content like comics, storyboards, or picture books",
+        "tags": {
+          "plan": "按叙事逻辑规划每张图的内容：每张图应推进故事或主题，同时与前后帧保持连续性",
+          "think": "在每张图生成前，思考它在整个叙事中的位置，确保内容递进合理"
+        }
+      }
+    ],
+    "single_image_editing": [
+      {
+        "skill_id": "sie_001",
+        "title": "Preserve Unmodified Regions",
+        "when_to_apply": "When performing localized edits on a single reference image",
+        "tags": {
+          "tool_call": "编辑prompt中明确说明哪些区域需要编辑、哪些区域必须保持不变。用户明确要求保留的内容必须在prompt中声明不变",
+          "reflection": "检查用户明确要求保留的内容是否被保留，若发生意外改变则需在重试prompt中显式强调保持不变的元素"
+        }
+      },
+      {
+        "skill_id": "sie_002",
+        "title": "Reference Original Content",
+        "when_to_apply": "Before any image editing operation on a user-provided reference image",
+        "tags": {
+          "think": "在编辑前先分析原始图片的内容（主体、场景、风格等），理解现有元素后再制定编辑方案",
+          "reflection": "对比编辑结果与原图，确认只有用户要求的部分被修改，其余内容（特别是用户明确要求保留的）保持不变"
+        }
+      },
+      {
+        "skill_id": "sie_003",
+        "title": "Incremental Editing Trajectory",
+        "when_to_apply": "When multiple edits are required on the same image",
+        "tags": {
+          "plan": "规划增量编辑轨迹：image_i → image_i+1 → image_i+2 → ...，每步只完成一个编辑子任务，逐步完成所有编辑要求",
+          "think": "每次编辑后，通过reflection验证该步编辑是否成功。若不成功，先尝试优化prompt（不换输入图）；若prompt优化后仍不成功，再以当前结果为输入继续编辑",
+          "tool_call": "每次编辑调用的输入图应是上一步的编辑结果，不要回到最初的原图重头再来"
+        }
+      },
+      {
+        "skill_id": "sie_004",
+        "title": "No Text2Image for Editing",
+        "when_to_apply": "When the task involves modifying a user-provided reference image",
+        "tags": {
+          "plan": "有参考图的编辑任务必须规划使用image2image_tool，严禁规划使用text2image_tool",
+          "think": "如果当前是编辑任务（用户提供了参考图），绝对不能考虑使用文生图工具，因为文生图无法保持与参考图的一致性",
+          "tool_call": "必须使用image2image_tool，将用户的参考图作为img_url输入"
+        }
+      },
+      {
+        "skill_id": "sie_005",
+        "title": "Prompt Optimization on Retry",
+        "when_to_apply": "When a single-image edit does not pass reflection evaluation",
+        "tags": {
+          "reflection": "明确识别不符合的原因：是编辑内容没完成（prompt不够具体）？还是保留内容被改变了（prompt没强调保持不变）？",
+          "think": "基于reflection结果优化prompt策略：编辑内容未完成→使prompt更具体地描述编辑要求；保留内容被改变→在prompt中显式声明需要保持不变的元素。使用相同输入图重试",
+          "tool_call": "重试时使用相同的输入图像，只修改prompt描述"
+        }
+      }
+    ],
+    "image2multi_image": [
+      {
+        "skill_id": "i2m_001",
+        "title": "Subject Extraction from Reference",
+        "when_to_apply": "When generating multiple images from a single reference image",
+        "tags": {
+          "plan": "规划使用image2image_tool的consistency模式，以用户提供的参考图为锚点，生成多张保持主体一致的图片",
+          "tool_call": "每次生成调用都必须将用户原始参考图作为img_url输入，使用consistency模式确保主体一致",
+          "reflection": "重点检查生成图中的主体是否与参考图保持外观一致（面部特征、服装、颜色、形态等）"
+        }
+      },
+      {
+        "skill_id": "i2m_002",
+        "title": "Scene Variation with Identity Lock",
+        "when_to_apply": "When the task requires the same subject in diverse settings or scenarios",
+        "tags": {
+          "tool_call": "在prompt中变化场景、背景和情境描述，但始终保持主体描述与参考图一致。不要在prompt中改变主体的外观特征",
+          "reflection": "分别检查：场景是否按要求变化了？主体外观（面部特征、服装等）是否与参考图保持一致？两者需同时满足"
+        }
+      },
+      {
+        "skill_id": "i2m_003",
+        "title": "Reference Image as Mandatory Input",
+        "when_to_apply": "For every image generation step in a one-reference-to-many task",
+        "tags": {
+          "tool_call": "每次image2image调用必须将原始参考图作为img_url输入，绝不能尝试纯文本生成",
+          "think": "确认每一步的工具调用都包含了参考图作为输入，没有遗漏"
+        }
+      }
+    ],
+    "multi_image_composition": [
+      {
+        "skill_id": "mic_001",
+        "title": "Multi-Reference Role Assignment",
+        "when_to_apply": "When the user provides 2 or more reference images for composition or merging",
+        "tags": {
+          "think": "仔细分析每张参考图的角色：哪张提供主体？哪张提供背景？哪张提供风格/属性参考？将每张图映射到其在合成任务中的功能",
+          "tool_call": "在prompt中清晰描述每张参考图的角色（如'image 1中的人物'、'image 2中的背景'），并将所有涉及的参考图都作为img_url输入"
+        }
+      },
+      {
+        "skill_id": "mic_002",
+        "title": "All References as Input",
+        "when_to_apply": "When constructing tool calls for multi-image composition tasks",
+        "tags": {
+          "tool_call": "当prompt中提及多张图的内容时，所有被提及的图片必须都作为img_url输入。绝不能在prompt中引用未作为输入提供的图片",
+          "think": "在构造tool_call前，核对prompt中提及了哪些图片，确保每一张都已加入img_url列表"
+        }
+      },
+      {
+        "skill_id": "mic_003",
+        "title": "Subject Completeness Check",
+        "when_to_apply": "During reflection evaluation of multi-image composition results",
+        "tags": {
+          "reflection": "逐一检查instruction中要求出现的每个主体是否都在合成结果中出现，不能遗漏任何一个要求的主体。这是多参考图任务中最重要的评估维度",
+          "think": "若有主体缺失，分析原因（prompt中是否遗漏了对该主体的描述？是否遗漏了对应参考图的输入？），制定补救方案"
+        }
+      },
+      {
+        "skill_id": "mic_004",
+        "title": "Spatial Layout Compliance",
+        "when_to_apply": "When the composition instruction includes positional or spatial directives",
+        "tags": {
+          "tool_call": "在prompt中明确描述空间关系（左、右、中间、前景、背景等），使用精确的位置词汇",
+          "reflection": "检查合成图中各主体的位置关系是否符合instruction的空间要求"
+        }
+      },
+      {
+        "skill_id": "mic_005",
+        "title": "Attribute Transfer Accuracy",
+        "when_to_apply": "When the task involves transferring visual attributes between reference images",
+        "tags": {
+          "think": "明确识别要从哪张参考图迁移什么属性（发型/妆容/风格/材质等）到哪张参考图的主体上",
+          "tool_call": "在prompt中精确描述迁移的属性和目标，将源图和目标图都作为img_url输入",
+          "reflection": "检查目标属性是否从源参考图准确迁移，同时目标主体的其他方面是否被保留"
+        }
+      }
+    ],
+    "physics_visual": [
+      {
+        "skill_id": "pv_001",
+        "title": "Physical Plausibility First",
+        "when_to_apply": "When the task requires generating visuals that depict physical phenomena",
+        "tags": {
+          "tool_call": "在prompt中优先描述物理正确性要求：重力使物体向下运动、液体自然流动和飞溅、反射遵循光学定律、阴影与光源方向一致",
+          "reflection": "检查生成图片中的物理现象是否真实可信：重力方向、液体行为、光影关系、反射折射是否符合物理规律"
+        }
+      },
+      {
+        "skill_id": "pv_002",
+        "title": "Temporal Consistency for Sequences",
+        "when_to_apply": "When generating multiple frames of a physical process",
+        "tags": {
+          "plan": "按物理过程的时间顺序规划帧序列，确保每帧之间的物体位置、力的累积和因果关系连续合理",
+          "tool_call": "在每帧的prompt中描述该时刻的物理状态，确保与前一帧的状态变化符合物理规律",
+          "reflection": "检查帧间物体位置变化是否平滑、力和运动的因果关系是否正确"
+        }
+      },
+      {
+        "skill_id": "pv_003",
+        "title": "Material Property Awareness",
+        "when_to_apply": "When generating visuals involving specific materials",
+        "tags": {
+          "tool_call": "在prompt中显式描述材料属性：透明度、反射率、粘度、弹性、重量等。这些属性决定物体如何与光线、重力和其他物体交互",
+          "think": "分析场景中涉及的材料（玻璃、水、金属、布料、烟雾等），确保prompt中的物理描述与材料属性一致"
+        }
+      },
+      {
+        "skill_id": "pv_004",
+        "title": "Light and Shadow Consistency",
+        "when_to_apply": "When generating scenes with visible lighting effects",
+        "tags": {
+          "tool_call": "在prompt中指定光源位置和类型，确保阴影投射、反射和折射在物理上一致",
+          "reflection": "检查光源方向、阴影方向、反射角度和折射效果是否在整个场景中保持物理一致"
+        }
+      },
+      {
+        "skill_id": "pv_005",
+        "title": "Scale and Proportion Accuracy",
+        "when_to_apply": "When generating scenes with multiple objects that have well-known real-world sizes",
+        "tags": {
+          "tool_call": "在prompt中注意描述物体之间的相对大小关系，确保比例符合现实世界（人与车、杯与桌等）",
+          "reflection": "检查场景中物体的相对比例是否合理，比例失调会立即破坏物理可信度"
+        }
+      }
+    ]
+  },
+  "common_mistakes": [
+    {
+      "mistake_id": "err_001",
+      "description": "用相同参数重复相同的失败tool_call",
+      "tags_affected": ["think", "tool_call"],
+      "how_to_avoid": "在<think>中分析失败原因，在<tool_call>中使用修改后的参数或替代方案"
+    },
+    {
+      "mistake_id": "err_002",
+      "description": "文生图prompt过于笼统模糊",
+      "tags_affected": ["tool_call"],
+      "how_to_avoid": "在<tool_call>的prompt中加入具体的构图、风格、颜色和空间关系细节"
+    },
+    {
+      "mistake_id": "err_003",
+      "description": "忽略工具输出结果，不做质量验证就继续下一步",
+      "tags_affected": ["reflection"],
+      "how_to_avoid": "每次收到视觉工具返回结果后，必须先用<reflection>进行多维度评估，确认符合用户需求后再继续"
+    },
+    {
+      "mistake_id": "err_004",
+      "description": "在一次tool_call中试图完成过多目标",
+      "tags_affected": ["plan", "tool_call"],
+      "how_to_avoid": "在<plan>中将复杂需求分解为单一目标的子步骤，每次<tool_call>只完成一个聚焦的任务"
+    },
+    {
+      "mistake_id": "err_005",
+      "description": "编辑/合成任务中错误地使用text2image工具",
+      "tags_affected": ["plan", "tool_call"],
+      "how_to_avoid": "有参考图时，<plan>和<tool_call>必须使用image2image_tool，文生图无法保持与参考图的一致性"
+    },
+    {
+      "mistake_id": "err_006",
+      "description": "prompt中引用了某张图的内容，但未将其作为img_url输入",
+      "tags_affected": ["tool_call"],
+      "how_to_avoid": "在<tool_call>中，prompt提及的每一张图（image 1、image 2等）都必须包含在img_url列表中"
+    }
+  ],
+  "tool_skills": [
+    {
+      "tool_name": "text2image_tool",
+      "description": "纯文本描述生成图像的工具，适用于没有参考图的从零创作场景",
+      "skills": [
+        {
+          "skill_id": "ts_t2i_001",
+          "title": "Prompt Crafting for Text2Image",
+          "tags": {
+            "think": "在调用text2image_tool前，从用户需求中提取并组织以下要素：主体描述（人物/物体的外观、姿态、表情）、场景环境（室内/室外、天气、时间）、艺术风格（写实/卡通/水彩/油画等）、构图方式（特写/全景/俯视/仰视）、色彩和光照（暖色调/冷色调、逆光/柔光）。组织好这些要素后再构造prompt",
+            "tool_call": "prompt建议长度10-256字符，需包含完整的视觉描述。使用具体描述词替代模糊表达（如用'一位穿红色连衣裙的年轻女性站在樱花树下'替代'一个人在树旁'）。可使用摄影术语控制构图（如wide-angle shot、macro shot、low-angle perspective）"
+          }
+        },
+        {
+          "skill_id": "ts_t2i_002",
+          "title": "Size Selection Strategy",
+          "tags": {
+            "think": "根据图像用途选择合适的尺寸：人物参考图/头像/图标等方形内容使用1024x1024；横向展示内容（风景、场景、横幅）使用1024x768；竖向展示内容（人物全身像、手机壁纸、海报）使用768x1024。注意：仅支持这三种尺寸，不接受其他尺寸输入",
+            "tool_call": "通过size参数指定尺寸，默认为'1024x1024'。当用户有明确的展示方向要求时，选择对应的横屏或竖屏尺寸"
+          }
+        },
+        {
+          "skill_id": "ts_t2i_003",
+          "title": "Text2Image Scope Awareness",
+          "tags": {
+            "plan": "text2image_tool仅适用于无参考图的纯文本生成场景。当用户提供了参考图（需要编辑、合成、风格迁移、保持一致性等），必须使用image2image_tool而非本工具",
+            "think": "判断当前任务是否需要参考图：如果用户说'修改这张图'、'基于这张图生成'、'保持这个角色'等，说明需要参考图，应使用image2image_tool"
+          }
+        },
+        {
+          "skill_id": "ts_t2i_004",
+          "title": "Result Validation and Retry",
+          "tags": {
+            "reflection": "检查text2image_tool返回的code字段是否为0（成功）。若成功，从content中提取图像URL进行视觉质量评估。评估维度包括：主体是否正确、风格是否匹配、构图是否合理、是否有明显瑕疵",
+            "think": "若生成结果不满意，分析原因并优化prompt：主体不对→强化主体描述；风格偏差→明确指定风格关键词；构图不佳→添加构图指令。连续3次失败后必须切换到image2image_tool进行编辑修复"
+          }
+        }
+      ]
+    },
+    {
+      "tool_name": "image2image_tool",
+      "description": "图像编辑与一致性生成工具，适用于有参考图的编辑、合成、风格迁移、一致性角色生成等场景",
+      "skills": [
+        {
+          "skill_id": "ts_i2i_001",
+          "title": "Mode Selection: Edit vs Consistency",
+          "tags": {
+            "think": "根据任务类型选择正确的mode：edit模式用于单图编辑（修改图片内容、添加/删除元素、风格转换等）；consistency模式用于多图一致性生成（保持角色/主体一致的多帧生成、基于参考图生成新场景等）。编辑类任务选edit，一致性生成类任务选consistency",
+            "tool_call": "通过mode参数指定模式，'edit'用于单图编辑，'consistency'用于一致性生成。默认为'consistency'模式"
+          }
+        },
+        {
+          "skill_id": "ts_i2i_002",
+          "title": "Edit Mode Best Practices",
+          "tags": {
+            "tool_call": "edit模式下，img_url传入单张图片URL列表。prompt需明确编辑目标，参考以下模板：(1)局部编辑：'在[具体区域/对象]执行[添加/移除/替换/重绘]操作，使之变为[期望效果]'；(2)风格转化：'将照片转换为[艺术风格]风格，保留原始构图，以[风格元素]方式渲染'。同时在prompt中声明需要保持不变的区域",
+            "reflection": "检查编辑结果：(1)目标编辑是否完成；(2)未指定修改的区域是否被意外改变；(3)整体风格是否协调。若保留区域被改变，重试时需在prompt中显式强调'keep [元素] unchanged'"
+          }
+        },
+        {
+          "skill_id": "ts_i2i_003",
+          "title": "Consistency Mode Best Practices",
+          "tags": {
+            "tool_call": "consistency模式下，img_url传入一张或多张参考图URL列表。prompt描述期望生成的新场景/动作，但不要改变主体的核心外观特征。用于多帧生成时，每次调用都必须将角色基准图包含在img_url中",
+            "reflection": "重点检查生成图与参考图之间的主体一致性：面部特征、服装细节、颜色方案、形态比例是否保持一致。同时检查新场景是否符合prompt描述"
+          }
+        },
+        {
+          "skill_id": "ts_i2i_004",
+          "title": "Multi-Image Input for Composition",
+          "tags": {
+            "think": "当需要合成多张图的元素时，分析每张参考图在合成中的角色（主体来源、背景来源、风格参考等），确保所有被引用的图片都包含在img_url列表中",
+            "tool_call": "img_url传入多张图片URL列表。prompt中使用'image 1'、'image 2'等明确引用各张图的内容，参考模板：(1)元素组合：'从image 1中提取[元素A]，放置到image 2中的[位置/元素B]上'；(2)保留关键细节：'将image 2中的[元素]放置到image 1中的[元素]上，确保image 1中的[特征]完全不变'。prompt中引用的每张图都必须在img_url中提供"
+          }
+        },
+        {
+          "skill_id": "ts_i2i_005",
+          "title": "Prompt Engineering for Image2Image",
+          "tags": {
+            "tool_call": "prompt建议长度10-500字符，描述越详细效果越精准。支持中英文提示，建议使用具体描述词汇。可用摄影和电影语言控制构图（如wide-angle shot、macro shot、low-angle perspective等）。编辑任务的prompt需同时包含'要改什么'和'要保留什么'两部分信息",
+            "think": "构造prompt时思考：(1)明确编辑/生成的目标是什么；(2)哪些元素需要保持不变；(3)期望的风格和视觉效果。避免模糊表达，用具体描述替代笼统指令"
+          }
+        }
+      ]
+    }
+  ]
+}
