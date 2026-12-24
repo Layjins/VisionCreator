@@ -6,7 +6,7 @@ This directory contains the **ms-swift + Megatron-LM** scripts and minimal patch
 
 > **Shortcut**: If you want to directly reproduce RPCO Stage 3 RL without running SFT from scratch, you can download our released `VisionCreator-R1-Stage2-SFT` checkpoint directly and jump to [`rl/README.md`](../rl/README.md).
 >
-> **Workspace Path Convention**: All commands below assume you run from the repository root after `git clone https://github.com/Layjins/visioncreator.git && cd visioncreator` (with HuggingFace models placed under `./models/` and datasets under `./datasets/`).
+> **Workspace Path Convention**: All commands below assume you run from the repository root after `git clone https://github.com/Layjins/VisionCreator.git && cd VisionCreator` (with HuggingFace models placed under `./models/` and datasets under `./datasets/`).
 
 ---
 

@@ -2,7 +2,7 @@
 
 This directory provides the trajectory filtering, SFT JSONL conversion, image validation, and RL Parquet preprocessing scripts for **VisionCreator-R1**.
 
-> **Workspace Path Convention**: All commands below assume you run from the repository root (`git clone https://github.com/Layjins/visioncreator.git && cd visioncreator`).
+> **Workspace Path Convention**: All commands below assume you run from the repository root (`git clone https://github.com/Layjins/VisionCreator.git && cd VisionCreator`).
 
 ## 0. Installation
 

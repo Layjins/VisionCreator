@@ -4,7 +4,7 @@ This directory contains the clean `verl`-based multi-turn visual agent GRPO trai
 - **Stage 1 RL (Decouple)**: Single-image reflection optimization under reward set `W1 = {R_reflect, R_format, R_tool, R_result}` (`ENABLE_PLAN_REWARD=0`).
 - **Stage 3 RL (Co-Optimize)**: Joint multi-task optimization starting from **`VisionCreator-R1-Stage2-SFT`** on single-image and multi-image queries under the full 5-dimensional reward `W3 = W1 ∪ {R_plan}` (`ENABLE_PLAN_REWARD=1`), with multi-turn rollout timeout protection (`enable_rollout_timeout=True`).
 
-> **Workspace Path Convention**: All commands below assume you first clone and enter the repository root (`git clone https://github.com/Layjins/visioncreator.git && cd visioncreator`), placing downloaded models under `./models/` and datasets under `./datasets/`.
+> **Workspace Path Convention**: All commands below assume you first clone and enter the repository root (`git clone https://github.com/Layjins/VisionCreator.git && cd VisionCreator`), placing downloaded models under `./models/` and datasets under `./datasets/`.
 >
 > **Compatibility with VisionCreator (UTPC, CVPR Findings 2026)**: The previous feed-forward **VisionCreator** model (four-tag UTPC without `<reflection>`) can also directly reuse this `sft/` + `rl/` training stack together with the [`tools/`](../tools/README.md) virtual generation environment (see [`prompts/README.md`](../prompts/README.md)).
 

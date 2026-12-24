@@ -2,7 +2,7 @@
 
 This directory provides the end-to-end inference, automatic checkpoint scoring (using **Gemini2.5Pro** as the VLM judge), and trajectory-level Reflection (`Under / Good / Over-Reflection`) & Plan Score analysis pipeline for **VCR-Bench** (`single_img` 630 / `multi_img` 300 / `img2img` 300).
 
-> **Workspace Path Convention**: All commands below assume you run from the repository root (`git clone https://github.com/Layjins/visioncreator.git && cd visioncreator`) with `VCR-Bench` placed under `./datasets/VCR-Bench/`.
+> **Workspace Path Convention**: All commands below assume you run from the repository root (`git clone https://github.com/Layjins/VisionCreator.git && cd VisionCreator`) with `VCR-Bench` placed under `./datasets/VCR-Bench/`.
 
 ---
 

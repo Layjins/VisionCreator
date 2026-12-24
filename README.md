@@ -14,6 +14,7 @@
 
 ## News
 
+- *Official repository for the **VisionCreator** series of native visual-generation agentic models (upcoming updates such as **VisionCreator-S1** will also be released here).*
 - **[2026]** **VisionCreator-R1** is accepted to **NeurIPS 2026**!
 - **[2026]** **VisionCreator** is accepted to **CVPR Findings 2026**! Project page: https://layjins.github.io/visioncreator/ | Paper: https://arxiv.org/pdf/2603.02681
 
@@ -52,7 +53,7 @@
 ## Repository Structure
 
 ```text
-visioncreator/
+VisionCreator/
 ├── assets/                     # VisionCreator-R1 paper figures (framework, motivation, dataset statistics)
 ├── prompts/                    # UTPCR five-tag system prompts (single-image / multi-image / eval)
 ├── sft/                        # RPCO Stage 1 & Stage 2 SFT (ms-swift + Megatron-LM patch & scripts)
@@ -121,10 +122,10 @@ Because SFT (`ms-swift` + `Megatron-LM`), RL (`verl` + `SGLang` + `Ray`), and To
 
 ## End-to-End Reproduction Guide
 
-First, clone this repository and enter the workspace root (all commands below assume your working directory is `visioncreator/`):
+First, clone this repository and enter the workspace root (all commands below assume your working directory is `VisionCreator/`):
 
 ```bash
-git clone https://github.com/Layjins/visioncreator.git && cd visioncreator
+git clone https://github.com/Layjins/VisionCreator.git && cd VisionCreator
 ```
 
 ### Step 1: Launch Visual Tool Servers & vLLM Judges

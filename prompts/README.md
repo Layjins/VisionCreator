@@ -1,6 +1,6 @@
 # System Prompts (UTPCR & UTPC Compatibility)
 
-All commands in this repository assume you start from the repository root (`git clone https://github.com/Layjins/visioncreator.git && cd visioncreator`).
+All commands in this repository assume you start from the repository root (`git clone https://github.com/Layjins/VisionCreator.git && cd VisionCreator`).
 
 ## VisionCreator-R1 (UTPCR Five-Tag Closed Loop)
 

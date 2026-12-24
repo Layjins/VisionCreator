@@ -2,7 +2,7 @@
 
 VisionCreator-R1 uses **Qwen-Image-Fast** (`Qwen-Image` + `Qwen-Image-Edit-2509` accelerated with 4-step `Qwen-Image-Lightning` LoRA) as its callable image generation and editing backend, and **vLLM** to serve both the RL reward judges (`Qwen3-VL-32B-Thinking`, `Qwen3-30B-A3B`) and the evaluated agent model.
 
-> **Workspace Path Convention**: All commands below assume you run from the repository root (`git clone https://github.com/Layjins/visioncreator.git && cd visioncreator`).
+> **Workspace Path Convention**: All commands below assume you run from the repository root (`git clone https://github.com/Layjins/VisionCreator.git && cd VisionCreator`).
 
 ---
 
