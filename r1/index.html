@@ -729,48 +729,12 @@
       While Gemini2.5Pro suffers from under-reflection (accepting style, framing, or attribute errors), VisionCreator-R1 accurately rejects flawed intermediate images and repairs them.
     </p>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-group="r1vis" data-target="r1-case-1">Case 1: Style Self-Correction (Pencil Sketch)</button>
-      <button class="tab-btn" data-group="r1vis" data-target="r1-case-2">Case 2: Shot Framing Repair (Wide-Angle)</button>
-      <button class="tab-btn" data-group="r1vis" data-target="r1-case-3">Case 3: Attribute Editing (Dark Robe)</button>
-      <button class="tab-btn" data-group="r1vis" data-target="r1-case-all">Full Figure Overview</button>
-    </div>
-
-    <div id="r1-case-1" class="tab-panel active" data-group="r1vis">
-      <figure class="figure">
-        <img src="../static/images/r1/visual_case1.jpg" alt="Case 1 Pencil Sketch Style Reflection" loading="lazy" decoding="async" />
-        <figcaption class="caption">
-          <b>Case 1 (Style Verification &amp; Repair).</b> The user requests a <i>pencil sketch style</i> family scene. Gemini2.5Pro prematurely accepts a color oil-painting-like generation (Under-Reflection). <b>VisionCreator-R1</b> detects the style mismatch (<code>Reflection: Reject</code>) and triggers targeted editing to deliver a faithful monochrome pencil sketch while preserving composition and emotion.
-        </figcaption>
-      </figure>
-    </div>
-
-    <div id="r1-case-2" class="tab-panel" data-group="r1vis">
-      <figure class="figure">
-        <img src="../static/images/r1/visual_case2.jpg" alt="Case 2 Wide-Angle Shot Reflection" loading="lazy" decoding="async" />
-        <figcaption class="caption">
-          <b>Case 2 (Camera Framing Self-Correction).</b> The prompt specifies an epic fantasy <i>wide-angle shot</i> in ancient ruins. Both models initially receive a tight medium shot from the generator; Gemini2.5Pro accepts it, whereas <b>VisionCreator-R1</b> rejects the cramped framing and regenerates an expansive wide-angle ruin panorama with all character details intact.
-        </figcaption>
-      </figure>
-    </div>
-
-    <div id="r1-case-3" class="tab-panel" data-group="r1vis">
-      <figure class="figure">
-        <img src="../static/images/r1/visual_case3.jpg" alt="Case 3 Dark Robe Attribute Reflection" loading="lazy" decoding="async" />
-        <figcaption class="caption">
-          <b>Case 3 (Fine-Grained Attribute Verification).</b> The prompt requires an elderly rune master dressed in a <i>dark robe</i>. When the initial output renders a light/greyish robe, <b>VisionCreator-R1</b> catches the attribute discrepancy during reflection and corrects the garment to a dark robe without disturbing the surrounding characters or lighting.
-        </figcaption>
-      </figure>
-    </div>
-
-    <div id="r1-case-all" class="tab-panel" data-group="r1vis">
-      <figure class="figure">
-        <img src="../static/images/r1/visual_single.jpg" alt="All Qualitative Reflection Cases" loading="lazy" decoding="async" />
-        <figcaption class="caption">
-          <b>Figure 6.</b> Full qualitative comparison between Gemini2.5Pro and VisionCreator-R1 across style, camera framing, and fine-grained attribute reflection.
-        </figcaption>
-      </figure>
-    </div>
+    <figure class="figure">
+      <img src="../static/images/r1/visual_single.jpg" alt="Qualitative comparison between Gemini2.5Pro and VisionCreator-R1" loading="lazy" decoding="async" />
+      <figcaption class="caption">
+        <b>Figure 6.</b> Qualitative comparison between Gemini2.5Pro and VisionCreator-R1 across style self-correction (pencil sketch), shot framing repair (wide-angle), and fine-grained attribute editing (dark robe).
+      </figcaption>
+    </figure>
   </div>
 </section>
 
