@@ -15,8 +15,8 @@
 ## News
 
 - *Official repository for the **VisionCreator** series of native visual-generation agentic models (upcoming updates such as **VisionCreator-S1** will also be released here).*
-- **[2026]** **VisionCreator-R1** is accepted to **NeurIPS 2026**! Project page: https://layjins.github.io/visioncreator/r1/ | Paper: https://arxiv.org/pdf/2603.08812
-- **[2026]** **VisionCreator** is accepted to **CVPR Findings 2026**! Project page: https://layjins.github.io/visioncreator/ | Paper: https://arxiv.org/pdf/2603.02681
+- **[2026]** **VisionCreator-R1** is accepted to **NeurIPS 2026**! Project page: https://layjins.github.io/VisionCreator/r1/ | Paper: https://arxiv.org/pdf/2603.08812
+- **[2026]** **VisionCreator** is accepted to **CVPR Findings 2026**! Project page: https://layjins.github.io/VisionCreator/ | Paper: https://arxiv.org/pdf/2603.02681
 
 ---
 
@@ -99,8 +99,8 @@ VisionCreator/
 │       ├── infer.py
 │       ├── eval_score.py
 │       └── analyse_trajectory.py
-├── r1/                         # VisionCreator-R1 Project Page (https://layjins.github.io/visioncreator/r1/)
-├── index.html                  # VisionCreator (v1) Project Page (https://layjins.github.io/visioncreator/)
+├── r1/                         # VisionCreator-R1 Project Page (https://layjins.github.io/VisionCreator/r1/)
+├── index.html                  # VisionCreator (v1) Project Page (https://layjins.github.io/VisionCreator/)
 ├── static/                     # Project Pages styles, scripts, PDFs, and visual figures
 └── LICENSE                     # Apache-2.0 License
 ```
@@ -251,7 +251,7 @@ python3 evaluation/vcr_bench/analyse_trajectory.py \
 >
 > **CVPR Findings 2026.**
 
-- **Project page**: https://layjins.github.io/visioncreator/
+- **Project page**: https://layjins.github.io/VisionCreator/
 - **Paper (arXiv)**: https://arxiv.org/pdf/2603.02681
 
 VisionCreator is a *native* visual-generation agentic model that unifies **Understanding, Thinking, Planning, and Creation (UTPC)** capabilities within an end-to-end learnable framework, trained via **Progressive Specialization Training (PST)** and **Virtual Reinforcement Learning (VRL)** inside a high-fidelity virtual environment **VisGenEnv**.
