@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VisionCreator-R1: A Reflection-Enhanced Native Visual-Generation Agentic Model</title>
+<meta name="description" content="VisionCreator-R1 (NeurIPS 2026): A native visual generation agent with explicit visual reflection and Reflection-Plan Co-Optimization (RPCO) under the Decouple-then-Fuse paradigm." />
+<meta name="keywords" content="VisionCreator-R1, VisionCreator, NeurIPS 2026, Visual Generation Agent, Visual Reflection, UTPCR, RPCO, Decouple-then-Fuse, GRPO, VCR-Bench, HKUST, Tencent Hunyuan" />
+
+<!-- Open Graph -->
+<meta property="og:title" content="VisionCreator-R1: A Reflection-Enhanced Native Visual-Generation Agentic Model" />
+<meta property="og:description" content="Explicit visual reflection and Reflection-Plan Co-Optimization (RPCO) for long-horizon native visual generation agents (NeurIPS 2026)." />
+<meta property="og:image" content="../static/images/r1/framework.jpg" />
+<meta property="og:type" content="website" />
+
+<link rel="icon" type="image/png" href="../static/images/hunyuan_hkust_logo.png" />
+<link rel="stylesheet" href="../static/css/style.css" />
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=JetBrains+Mono&display=swap" rel="stylesheet" />
+
+<!-- KaTeX for crisp theorem & equation rendering -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+  onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+<style>
+  /* Page-scoped enhancements matching ../static/css/style.css */
+  .series-bar {
+    background: #111827;
+    color: #d1d5db;
+    font-size: 13.5px;
+    padding: 9px 16px;
+    text-align: center;
+    border-bottom: 1px solid #1f2937;
+  }
+  .series-bar .series-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .series-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #cbd5e1 !important;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    text-decoration: none !important;
+    transition: all 0.15s ease;
+  }
+  .series-pill:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff !important;
+  }
+  .series-pill.current {
+    background: #1f6feb;
+    border-color: #388bfd;
+    color: #ffffff !important;
+    font-weight: 600;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 24px;
+    align-items: start;
+    margin-top: 24px;
+  }
+  .two-col-equal {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    align-items: stretch;
+    margin-top: 24px;
+  }
+  @media (max-width: 860px) {
+    .two-col, .two-col-equal {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .panel-card {
+    background: #ffffff;
+    border: 1px solid #e6eaf0;
+    border-radius: 12px;
+    padding: 20px 22px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  }
+  .panel-card h3 {
+    font-size: 18px;
+    margin: 0 0 8px;
+    color: #1a1a1a;
+  }
+  .panel-card p {
+    font-size: 14.8px;
+    color: #4b5563;
+    margin: 0 0 12px;
+    line-height: 1.58;
+  }
+
+  .theorem-box {
+    background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+    border: 1px solid #cfe0ff;
+    border-left: 4px solid #1f6feb;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 20px auto;
+    max-width: 960px;
+  }
+  .theorem-box .thm-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1f3b86;
+    margin-bottom: 8px;
+  }
+  .theorem-box p {
+    margin: 8px 0;
+    font-size: 15.2px;
+    color: #2b2b2b;
+  }
+  .math-scroll {
+    overflow-x: auto;
+    padding: 6px 0;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin: 14px 0;
+    border-radius: 10px;
+    border: 1px solid #e6eaf0;
+    background: #ffffff;
+  }
+  table.academic-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: center;
+  }
+  table.academic-table th,
+  table.academic-table td {
+    padding: 9px 11px;
+    border-bottom: 1px solid #eef0f4;
+    white-space: nowrap;
+  }
+  table.academic-table thead th {
+    background: #f4f7fb;
+    color: #1f2937;
+    font-weight: 600;
+    border-bottom: 2px solid #dce3ec;
+  }
+  table.academic-table td:first-child,
+  table.academic-table th:first-child {
+    text-align: left;
+    padding-left: 14px;
+  }
+  table.academic-table tr.highlight-row {
+    background: #eef5ff;
+    font-weight: 600;
+  }
+  table.academic-table tr.sub-note td {
+    background: #fafbfd;
+    font-style: italic;
+    color: #374151;
+    text-align: center;
+    font-size: 13.5px;
+  }
+  .table-caption {
+    font-size: 13.5px;
+    color: #555;
+    margin: 8px 2px 0;
+    line-height: 1.5;
+  }
+  .table-caption b { color: #1a1a1a; }
+
+  .tag-chip {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #eef2ff;
+    color: #1d4ed8;
+    border: 1px solid #dbe4ff;
+    margin: 0 2px;
+  }
+  .human-banner {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 18px auto 6px;
+  }
+  .human-pill {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== SERIES SWITCHER ============== -->
+<div class="series-bar">
+  <div class="series-inner">
+    <span>VisionCreator Series:</span>
+    <a class="series-pill" href="../index.html">VisionCreator (CVPR Findings 2026)</a>
+    <a class="series-pill current" href="./index.html">VisionCreator-R1 (NeurIPS 2026)</a>
+  </div>
+</div>
+
+<!-- ============== HERO ============== -->
+<header class="hero">
+  <div class="container">
+    <span class="badge">NeurIPS 2026 · HKUST × Tencent Hunyuan</span>
+    <h1>
+      <span class="accent">VisionCreator-R1</span>: A Reflection-Enhanced Native Visual-Generation Agentic Model
+    </h1>
+
+    <div class="authors">
+      Jinxiang Lai<sup>1*</sup>, Wenzhe Zhao<sup>2*</sup>, Zexin Lu<sup>2*</sup>, Hualei Zhang<sup>1</sup>,
+      Qinyu Yang<sup>2</sup>, Rongwei Quan<sup>2</sup>, Zhimin Li<sup>2</sup>, Shuai Shao<sup>2</sup>,
+      Song Guo<sup>1§</sup>, Qinglin Lu<sup>2</sup>
+    </div>
+    <div class="affiliations">
+      <sup>1</sup>Hong Kong University of Science and Technology &nbsp;·&nbsp; <sup>2</sup>Tencent Hunyuan
+    </div>
+    <div class="notes">
+      <sup>*</sup>Equal contribution &nbsp;·&nbsp;
+      <sup>§</sup>Corresponding author (<code>songguo@cse.ust.hk</code>)
+    </div>
+
+    <div class="affiliation-logos">
+      <img src="../static/images/hunyuan_hkust_logo.png" alt="Tencent Hunyuan and HKUST" loading="eager" fetchpriority="high" decoding="async" />
+    </div>
+
+    <div class="button-row">
+      <a class="btn" href="../static/pdfs/VisionCreator-R1.pdf" target="_blank" rel="noopener">
+        <span class="icon">📄</span> Paper (PDF)
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/Layjins/VisionCreator" target="_blank" rel="noopener">
+        <span class="icon">💻</span> Code
+      </a>
+      <a class="btn btn-secondary" href="#resources">
+        <span class="icon">🗂️</span> Models &amp; Data
+      </a>
+      <a class="btn btn-secondary" href="#bibtex">
+        <span class="icon">🔖</span> BibTeX
+      </a>
+      <a class="btn btn-secondary" href="../index.html">
+        <span class="icon">↩</span> VisionCreator (v1)
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ============== TL;DR & ABSTRACT ============== -->
+<section>
+  <div class="container">
+    <div class="tldr-card">
+      <strong>TL;DR.</strong> Existing visual generation agents are predominantly <em>plan-driven</em> and lack a trainable
+      visual reflection mechanism to diagnose and fix mid-trajectory visual flaws. We uncover a fundamental
+      <strong>reflection-plan gradient-variance asymmetry</strong> in multi-image RL and propose
+      <strong>Reflection-Plan Co-Optimization (RPCO)</strong>—an instantiation of a general
+      <strong>Decouple-then-Fuse</strong> paradigm—yielding <strong>VisionCreator-R1</strong>, which outperforms
+      <strong>Gemini2.5Pro</strong> across single-image, multi-image, and image-to-image generation benchmarks.
+    </div>
+
+    <h2 class="section-title">Abstract</h2>
+    <div class="abstract-box">
+      <p>
+        Visual content generation has moved from single-image to multi-image workflows, yet existing agents are largely
+        plan-driven and lack a systematic reflection mechanism for correcting mid-trajectory visual errors.
+        To address this gap, we propose <b>VisionCreator-R1</b>, a native visual generation agent with explicit reflection,
+        paired with a <b>Reflection-Plan Co-Optimization (RPCO)</b> training methodology.
+        Through extensive experiments and trajectory-level analysis, we uncover a <b>reflection-plan optimization asymmetry</b>
+        in reinforcement learning (RL): planning can be reliably optimized via plan rewards, while reflection learning is held
+        back by noisy credit assignment.
+        Motivated by this finding, we further abstract a general <b>Decouple-then-Fuse</b> paradigm for co-optimizing capabilities
+        with asymmetric reward variance, of which RPCO is the visual-generation instantiation.
+        Our RPCO first trains on the self-constructed <b>VCR-SFT</b> dataset, which covers reflection-strong single-image
+        trajectories and planning-strong multi-image trajectories, and then co-optimizes on the <b>VCR-RL</b> dataset via RL.
+        This yields our unified VisionCreator-R1 agent, which beats Gemini2.5Pro on existing benchmarks and on our
+        <b>VCR-Bench</b> covering single-image and multi-image tasks.
+      </p>
+    </div>
+
+    <div class="stats">
+      <div class="stat-item"><span class="num">UTPCR</span><span class="label">Closed-loop native agent</span></div>
+      <div class="stat-item"><span class="num">15.5×</span><span class="label">Reflection / Plan variance gap</span></div>
+      <div class="stat-item"><span class="num">RPCO</span><span class="label">Decouple-then-Fuse training</span></div>
+      <div class="stat-item"><span class="num">0.700</span><span class="label">Multi-Img (vs. 0.649 Gemini2.5Pro)</span></div>
+      <div class="stat-item"><span class="num">6,012</span><span class="label">VCR-SFT / RL / Bench tasks</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== MOTIVATION & EMPIRICAL FOUNDATION ============== -->
+<section class="alt">
+  <div class="container">
+    <h2 class="section-title">Motivation: From Plan-Driven UTPC to Reflection-Aware UTPCR</h2>
+    <p class="section-subtitle">
+      Why mid-trajectory visual reflection matters—and why naive RL transfer from single-image to multi-image fails.
+    </p>
+
+    <figure class="figure">
+      <img src="../static/images/r1/motivation.jpg" alt="Without-Reflection vs Good-Reflection vs Under/Over-Reflection" loading="lazy" decoding="async" />
+      <figcaption class="caption">
+        <b>Figure 1.</b> Visual comparison of <b>Without-Reflection</b>, <b>Good-Reflection</b> (accurately accepting satisfied outputs and rejecting flawed ones for targeted editing/re-generation), <b>Under-Reflection</b> (accepting a flawed image), and <b>Over-Reflection</b> (unnecessarily modifying an already faithful image). Unchecked early errors accumulate severely in multi-image workflows.
+      </figcaption>
+    </figure>
+
+    <div class="two-col">
+      <div class="panel-card">
+        <h3>Finding 1: Reflection is Learnable in Isolation (Single-Image)</h3>
+        <p>
+          Pure SFT (<code>SFT-Reflection</code>) makes the agent overly conservative (<b>58.2%</b> under-reflection).
+          Adding GRPO driven by \(R_{\text{reflect}}\) on single-image tasks steadily lifts <b>Good-Reflection</b> from
+          <b>38.9% → 66.9%</b> and single-image score to <b>0.543</b>, surpassing Gemini2.5Pro (0.515).
+        </p>
+        <div class="table-wrap">
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Single-Img ↑</th>
+                <th>Ref. Quality (Under / Good / Over)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Qwen-Image-Fast (Tool)</td><td>0.505</td><td>—</td></tr>
+              <tr><td>Qwen3-VL-32B</td><td>0.500</td><td>41.3% / 49.7% / 9.0%</td></tr>
+              <tr><td>Gemini2.5Pro</td><td>0.515</td><td>32.0% / 55.4% / 12.6%</td></tr>
+              <tr><td>SFT-Reflection</td><td>0.499</td><td>58.2% / 38.9% / 2.9%</td></tr>
+              <tr><td>Reflection-s30</td><td>0.510</td><td>47.7% / 48.9% / 3.3%</td></tr>
+              <tr><td>Reflection-s130</td><td>0.521</td><td>33.7% / 58.5% / 7.8%</td></tr>
+              <tr class="highlight-row"><td>Strong-Reflection (s180)</td><td>0.543</td><td>23.7% / 66.9% / 9.4%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>Finding 2: Direct RL Transfer Fails on Multi-Image Tasks</h3>
+        <p>
+          Directly continuing multi-image RL from <code>Strong-Reflection</code> produces the
+          <code>Reflection-Plan Conflict (RPC)</code> model: planning improves only marginally
+          (0.8285 → 0.8431), while <b>Good-Reflection degrades from 21.6% down to 16.5%</b>.
+        </p>
+        <figure class="figure" style="margin: 10px auto 14px;">
+          <img src="../static/images/r1/exp_single.jpg" alt="Single-image reflection performance curve" style="max-width: 280px;" loading="lazy" decoding="async" />
+        </figure>
+        <div class="table-wrap">
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Multi-Img ↑</th>
+                <th>Ref. (U / G / O)</th>
+                <th>Plan Score ↑</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Strong-Reflection (SR)</td><td>0.565</td><td>68.6% / 21.6% / 9.8%</td><td>0.8285</td></tr>
+              <tr><td>Reflection-Plan Conflict (RPC)</td><td>0.617</td><td>73.9% / 16.5% / 9.7%</td><td>0.8431</td></tr>
+              <tr class="highlight-row"><td>Gemini2.5Pro (Reference)</td><td>0.649</td><td>61.6% / 31.8% / 6.6%</td><td>0.9667</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== THEORETICAL ANALYSIS ============== -->
+<section>
+  <div class="container">
+    <h2 class="section-title">Theoretical Analysis: Structural Variance Asymmetry</h2>
+    <p class="section-subtitle">
+      Why deterministic planning and stochastic visual reflection cannot be naively co-trained from scratch under multi-image GRPO.
+    </p>
+
+    <div class="theorem-box">
+      <div class="thm-title">Theorem 1 (Gradient Variance Decomposition in GRPO)</div>
+      <p>
+        For the token-level GRPO stochastic gradient estimator \(\hat{g}\) at state \(s=(q, o_{i,&lt;t})\) and sampled action \(a=o_{i,t}\) with normalized trajectory advantage \(\hat{A}_{i,t}\), the total variance decomposes into environmental trajectory noise \(\Sigma_\tau\) and informative action-exploration signal \(\Sigma_a\):
+      </p>
+      <div class="math-scroll">
+        $$\Sigma := \mathrm{Var}(\hat{g}) = \underbrace{\mathbb{E}_{s,a}\!\left[\mathrm{Var}_{\tau \mid s,a}(\hat{g})\right]}_{\Sigma_\tau\;\text{(Diffusion &amp; environment stochasticity)}} + \underbrace{\mathbb{E}_{s}\!\left[\mathrm{Var}_{a \mid s}\!\left(\mathbb{E}_{\tau \mid s,a}[\hat{g}]\right)\right]}_{\Sigma_a\;\text{(Useful policy learning signal)}}.$$
+      </div>
+    </div>
+
+    <div class="theorem-box">
+      <div class="thm-title">Proposition 1 (Structural Variance Asymmetry between Planning and Reflection)</div>
+      <p>
+        <b>(i) Planning Objective (\(R_{\mathrm{plan}}\)):</b> Evaluated deterministically from plan text without invoking stochastic diffusion rollouts, so \(\mathrm{Var}_{\tau \mid s,a}(\hat{A}_{i,t}) \approx 0 \implies \Sigma_\tau \approx 0\). Gradient variance is dominated by the clean signal \(\Sigma_a\).<br />
+        <b>(ii) Reflection Objective (\(R_{\mathrm{reflect}}\)):</b> Depends on compounded multi-step downstream diffusion outcomes, so \(\mathrm{Var}_{\tau \mid s,a}(\hat{A}_{i,t}) \gg 0 \implies \Sigma_\tau \gg \Sigma_a\), collapsing the signal-to-noise ratio (SNR).
+      </p>
+      <div class="table-wrap" style="max-width: 640px; margin: 14px auto 4px;">
+        <table class="academic-table">
+          <thead>
+            <tr>
+              <th>Multi-Image GRPO Step (\(G=4\) rollouts/prompt)</th>
+              <th>\(\mathrm{Var}(R_{\text{plan}})\)</th>
+              <th>\(\mathrm{Var}(R_{\text{reflect}})\)</th>
+              <th>Variance Ratio (\(\text{Reflect} / \text{Plan}\))</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Training Step 10 (Early)</td><td>0.035</td><td>0.168</td><td><b>4.8×</b></td></tr>
+            <tr class="highlight-row"><td>Training Step 50 (Deeper)</td><td>0.008</td><td>0.124</td><td><b>15.5× (Worsens with convergence)</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== METHOD: UTPCR & RPCO ============== -->
+<section class="alt">
+  <div class="container">
+    <h2 class="section-title">Methodology: UTPCR Framework &amp; RPCO (Decouple-then-Fuse)</h2>
+    <p class="section-subtitle">
+      Isolating high-noise reflection learning first, fusing complementary capabilities via supervised learning, and co-optimizing from a balanced prior.
+    </p>
+
+    <figure class="figure">
+      <img src="../static/images/r1/framework.jpg" alt="VisionCreator-R1 UTPCR Framework and RPCO Training Paradigm" loading="lazy" decoding="async" />
+      <figcaption class="caption">
+        <b>Figure 2.</b> <b>(a) Native VisionCreator-R1 UTPCR framework:</b> an explicit closed loop of <span class="tag-chip">&lt;think&gt;</span>, <span class="tag-chip">&lt;plan&gt;</span>, <span class="tag-chip">&lt;tool_call&gt;</span>, <span class="tag-chip">&lt;reflection&gt;</span>, and <span class="tag-chip">&lt;answer&gt;</span> that inspects intermediate generated images and triggers targeted edits or re-generation. <b>(b) RPCO Training Paradigm:</b> instantiating <i>Decouple-then-Fuse</i> across three progressive stages.
+      </figcaption>
+    </figure>
+
+    <ol class="method-list">
+      <li>
+        <b>Stage 1 — Decouple Reflection on Single-Image Tasks.</b>
+        We select single-image generation (\(Q_s\)) as a low-noise simplified environment \(E_m^{\text{simple}}\) (single diffusion step \(\Rightarrow\) small \(\Sigma_\tau\)). Bootstrapping from `Qwen3-VL-32B` with single-image UTPCR format SFT followed by GRPO under \(W_1 = \{\text{reflect, format, tool, result}\}\) yields the <b>Strong-Reflection</b> specialist \(\pi_{\text{SR}}\).
+      </li>
+      <li>
+        <b>Stage 2 — Fuse via Advantage-Complementary SFT (`VCR-SFT`).</b>
+        Instead of transferring reflection through noisy multi-image RL gradients, we fuse two strictly filtered (\(R_{\text{plan}}=R_{\text{format}}=R_{\text{tool}}=1\)) complementary corpora via supervised fine-tuning: (i) <i>reflection-strong single-image trajectories</i> from \(\pi_{\text{SR}}\), and (ii) <i>planning-strong multi-image trajectories</i> from `Gemini2.5Pro`, producing the balanced prior \(\pi_{\text{RP}}\).
+      </li>
+      <li>
+        <b>Stage 3 — Multi-Task RL &amp; Co-Optimization (`VCR-RL`).</b>
+        Starting from the balanced prior \(\pi_{\text{RP}}\), we run joint multi-task GRPO on \(Q_s \cup Q_m\) under the full 5-dimensional reward \(W_3 = W_1 \cup \{\text{plan}\}\). Because \(\pi_{\text{RP}}\) already plans reliably, trajectories remain compact and require minimal exposure to high-variance regimes, converging cleanly to <b>VisionCreator-R1</b> (\(\pi^\star\)).
+      </li>
+    </ol>
+
+    <div class="cards-grid" style="margin-top: 26px;">
+      <div class="card">
+        <span class="num">R1</span>
+        <h4>Reflection Reward \(R_{\text{reflect}}\)</h4>
+        <p>VLM judge (`Qwen3-VL-32B`) verifies post-reflection images against \(K\) query-specific binary checkpoints (subject, style, attribute, scene, text).</p>
+      </div>
+      <div class="card">
+        <span class="num">R2</span>
+        <h4>Plan Reward \(R_{\text{plan}}\)</h4>
+        <p>6-point LLM judge evaluates requirement completeness, logical sub-task coherence, and reference-aware tool matching (\(f_{\text{eval}}(Q,P)/6\)).</p>
+      </div>
+      <div class="card">
+        <span class="num">R3</span>
+        <h4>Format &amp; Result Rewards</h4>
+        <p>Turn-wise UTPCR tag presence/uniqueness/order validation (\(R_{\text{format}} \in [0,1]\)) and exact output image-count &amp; URL authenticity check (\(R_{\text{result}} \in \{0,1\}\)).</p>
+      </div>
+      <div class="card">
+        <span class="num">R4</span>
+        <h4>Self-Correcting Tool Reward</h4>
+        <p>Graded schedule \(R_{\text{tool}} \in \{1.0, 0.8, 0.1, 0.0\}\) that rewards consistent tool execution (\(1.0\)) while granting \(0.8\) credit for mid-trajectory recovery.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== VCR DATASET & OPEN-SOURCE RESOURCES ============== -->
+<section id="resources">
+  <div class="container">
+    <h2 class="section-title">VCR Dataset Suite &amp; Open-Source Infrastructure</h2>
+    <p class="section-subtitle">
+      Standardized data and evaluation infrastructure for reflection-aware native visual generation agents.
+    </p>
+
+    <div class="two-col-equal">
+      <figure class="figure" style="margin: 0;">
+        <img src="../static/images/r1/dataset_task.jpg" alt="Task distribution of VCR dataset" loading="lazy" decoding="async" />
+        <figcaption class="caption">
+          <b>Figure 3.</b> Task distribution across Single-Image generation, Multi-Image generation/storyboarding, and Image-to-Image editing.
+        </figcaption>
+      </figure>
+      <figure class="figure" style="margin: 0;">
+        <img src="../static/images/r1/dataset.jpg" alt="VCR-SFT dataset distribution" loading="lazy" decoding="async" />
+        <figcaption class="caption">
+          <b>Figure 4.</b> Composition of <b>VCR-SFT</b> combining reflection-strong single-image trajectories and planning-strong multi-image trajectories.
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="table-wrap" style="margin-top: 26px;">
+      <table class="academic-table">
+        <thead>
+          <tr>
+            <th>Open-Source Artifact</th>
+            <th>Scale / Specification</th>
+            <th>Description</th>
+            <th>Access</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>UTPCR &amp; RPCO Codebase</b></td>
+            <td>SFT + GRPO RL + Tools + Eval</td>
+            <td>Clean `ms-swift` + `Megatron-LM` SFT patch/scripts, `verl` multi-turn GRPO + 5-dim rewards, `Qwen-Image-Fast` routers</td>
+            <td><a href="https://github.com/Layjins/VisionCreator" target="_blank" rel="noopener">GitHub (Available)</a></td>
+          </tr>
+          <tr>
+            <td><b>VisionCreator-R1-Stage2-SFT</b></td>
+            <td>32B (`bfloat16`, 14 shards)</td>
+            <td>RPCO Stage 2 Advantage-Complementary SFT checkpoint (`Qwen3-VL-32B-Thinking` backbone) ready for Stage 3 RL &amp; inference</td>
+            <td>HuggingFace (Coming Soon)</td>
+          </tr>
+          <tr>
+            <td><b>VCR-SFT</b></td>
+            <td>2,212 trajectories + 8,367 images</td>
+            <td>Strictly filtered (\(R_{\text{plan}}=R_{\text{format}}=R_{\text{tool}}=1\)) multi-turn UTPCR trajectories in `ms-swift` format</td>
+            <td>HuggingFace (Coming Soon)</td>
+          </tr>
+          <tr>
+            <td><b>VCR-RL</b></td>
+            <td>2,570 queries w/ checkpoints</td>
+            <td>Stage 1 single-image (1,280) &amp; Stage 3 multi-task (1,290) RL splits with query-tailored reflection checkpoints</td>
+            <td>HuggingFace (Coming Soon)</td>
+          </tr>
+          <tr>
+            <td><b>VCR-Bench</b></td>
+            <td>1,230 evaluation tasks</td>
+            <td>Single-Img (630), Multi-Img (300), and Img2Img (300 + reference images) with U/G/O reflection &amp; Plan analyzers</td>
+            <td>HuggingFace (Coming Soon)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============== EXPERIMENTAL RESULTS ============== -->
+<section class="alt">
+  <div class="container">
+    <h2 class="section-title">Experimental Results</h2>
+    <p class="section-subtitle">
+      VisionCreator-R1 consistently surpasses Gemini2.5Pro on VCR-Bench (under dual VLM judges &amp; human evaluation), GEdit-Bench, and MultiBanana.
+    </p>
+
+    <!-- Table 3: Main VCR-Bench -->
+    <div class="panel-card">
+      <h3>1. Main Comparison on VCR-Bench (Dual Independent VLM Judges &amp; Human Evaluation)</h3>
+      <div class="table-wrap">
+        <table class="academic-table">
+          <thead>
+            <tr>
+              <th rowspan="2">Model</th>
+              <th colspan="3">Gemini2.5Pro Judge</th>
+              <th colspan="3">Qwen3VL235B Judge</th>
+              <th colspan="3">Average Result</th>
+            </tr>
+            <tr>
+              <th>Single</th><th>Multi</th><th>Img2Img</th>
+              <th>Single</th><th>Multi</th><th>Img2Img</th>
+              <th>Single</th><th>Multi</th><th>Img2Img</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Qwen-Image-Fast (Base Tool)</td>
+              <td>0.505</td><td>0.480</td><td>0.672</td>
+              <td>0.795</td><td>0.561</td><td>0.632</td>
+              <td>0.650</td><td>0.521</td><td>0.652</td>
+            </tr>
+            <tr>
+              <td>Qwen3-VL-32B</td>
+              <td>0.500</td><td>0.601</td><td>0.806</td>
+              <td>0.835</td><td>0.717</td><td>0.740</td>
+              <td>0.668</td><td>0.659</td><td>0.773</td>
+            </tr>
+            <tr>
+              <td>Gemini2.5Pro</td>
+              <td>0.515</td><td>0.649</td><td>0.816</td>
+              <td>0.844</td><td>0.783</td><td>0.737</td>
+              <td>0.680</td><td>0.716</td><td>0.777</td>
+            </tr>
+            <tr class="highlight-row">
+              <td>VisionCreator-R1 (Ours)</td>
+              <td>0.532</td><td>0.700</td><td>0.836</td>
+              <td>0.858</td><td>0.832</td><td>0.750</td>
+              <td>0.695</td><td>0.766</td><td>0.793</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="human-banner">
+        <span class="human-pill">Human Preference vs. Gemini2.5Pro — Single-Img: +14.8%</span>
+        <span class="human-pill">Multi-Img: +9.3%</span>
+        <span class="human-pill">Img2Img: +5.8%</span>
+      </div>
+    </div>
+
+    <!-- Tables 4 & 5: GEdit-Bench & MultiBanana -->
+    <div class="two-col" style="margin-top: 22px;">
+      <div class="panel-card">
+        <h3>2. Image Editing on GEdit-Bench</h3>
+        <p>VisionCreator-R1 substantially boosts semantic consistency (<code>G_SC</code>: 7.26 → 7.60) and achieves the highest overall score (<code>G_O</code>: <b>7.23</b>).</p>
+        <div class="table-wrap">
+          <table class="academic-table">
+            <thead>
+              <tr><th>Model</th><th>G_SC ↑</th><th>G_PQ ↑</th><th>G_O ↑</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Gemini 2.0</td><td>6.73</td><td>6.61</td><td>6.32</td></tr>
+              <tr><td>BAGEL</td><td>7.36</td><td>6.83</td><td>6.52</td></tr>
+              <tr><td>FLUX.1 Kontext Pro</td><td>7.02</td><td><b>7.60</b></td><td>6.56</td></tr>
+              <tr><td>Step1X-Edit</td><td><b>7.66</b></td><td>7.35</td><td>6.97</td></tr>
+              <tr><td>Qwen-Image-Fast</td><td>7.26</td><td>7.34</td><td>7.03</td></tr>
+              <tr class="highlight-row"><td>VisionCreator-R1 (Ours)</td><td>7.60</td><td>7.33</td><td><b>7.23</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>3. Multi-Reference Generation on MultiBanana</h3>
+        <p>Using the same `Qwen-Image-Fast` tool, VisionCreator-R1 outperforms `IPR-Agent-32B` across all 6 categories and beats `Nano Banana` on Single-Obj &amp; X-1+BG.</p>
+        <div class="table-wrap">
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>1-Obj</th><th>2-Obj</th><th>X-Obj</th>
+                <th>X-1+Loc</th><th>X-1+Glob</th><th>X-1+BG</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Nano Banana</td><td>7.817</td><td>4.891</td><td>4.453</td><td>4.118</td><td>4.698</td><td>3.575</td></tr>
+              <tr><td>GPT-Image-1</td><td>7.804</td><td>6.585</td><td>5.086</td><td>5.147</td><td>5.757</td><td>5.019</td></tr>
+              <tr><td>Qwen-Image-Fast</td><td>7.276</td><td>3.489</td><td>2.067</td><td>2.001</td><td>2.260</td><td>2.011</td></tr>
+              <tr><td>+ IPR-Agent-32B</td><td>7.644</td><td>4.494</td><td>3.640</td><td>3.514</td><td>3.658</td><td>3.300</td></tr>
+              <tr class="highlight-row"><td>+ VisionCreator-R1</td><td><b>7.891</b></td><td><b>4.834</b></td><td><b>4.133</b></td><td><b>3.914</b></td><td><b>4.062</b></td><td><b>3.603</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table 6 + exp.jpg: Systematic Ablation -->
+    <div class="two-col" style="margin-top: 22px; grid-template-columns: 1.35fr 0.85fr;">
+      <div class="panel-card">
+        <h3>4. Systematic Stage-Wise Ablation of RPCO (Multi-Img Traces)</h3>
+        <div class="table-wrap">
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Configuration</th>
+                <th>Stg 1</th>
+                <th>Stg 2 Data</th>
+                <th>Stg 3</th>
+                <th>Multi ↑</th>
+                <th>Ref. (U/G/O)</th>
+                <th>Plan ↑</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>(a)</td><td>Base → RL</td><td>✗</td><td>—</td><td>w/ plan</td><td>0.576</td><td>74.2 / 15.8 / 8.0</td><td>0.819</td></tr>
+              <tr><td>(b)</td><td>Strong-Refl. → RL (RPC)</td><td>✓</td><td>—</td><td>w/ plan</td><td>0.617</td><td>73.9 / 16.5 / 9.7</td><td>0.843</td></tr>
+              <tr><td>(c)</td><td>SFT (Refl only) → RL</td><td>✓</td><td>Refl only</td><td>w/ plan</td><td>0.640</td><td>66.2 / 27.5 / 6.3</td><td>0.860</td></tr>
+              <tr><td>(d)</td><td>SFT (Plan only) → RL</td><td>✓</td><td>Plan only</td><td>w/ plan</td><td>0.668</td><td>67.1 / 25.8 / 7.1</td><td>0.952</td></tr>
+              <tr><td>(e)</td><td>Refl.-Plan SFT (no Stg 3)</td><td>✓</td><td>Mixed</td><td>—</td><td>0.647</td><td>64.0 / <b>32.4</b> / 3.6</td><td>0.945</td></tr>
+              <tr><td>(f)</td><td>VC-R1 (w/o plan reward)</td><td>✓</td><td>Mixed</td><td>w/o plan</td><td>0.672</td><td>64.8 / 30.1 / 5.1</td><td>0.954</td></tr>
+              <tr class="highlight-row"><td>(g)</td><td>VisionCreator-R1 (Full RPCO)</td><td>✓</td><td>Mixed</td><td>w/ plan</td><td><b>0.700</b></td><td>63.5 / 31.0 / 5.5</td><td><b>0.975</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card" style="display: flex; flex-direction: column; justify-content: center;">
+        <h3>Synergy of Planning &amp; Reflection</h3>
+        <figure class="figure" style="margin: 8px auto;">
+          <img src="../static/images/r1/exp.jpg" alt="Plan Score vs Good-Reflection bubble chart" loading="lazy" decoding="async" />
+          <figcaption class="caption" style="margin-top: 8px;">
+            <b>Figure 5.</b> Joint progression of <b>Plan Score</b> and <b>Good-Reflection</b> rate (bubble area = Multi-Img performance: <code>0.565 → 0.617 → 0.647 → 0.700</code>). Strong planning shortens noisy rollouts and unlocks stable co-optimization.
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== QUALITATIVE VISUALIZATION GALLERY ============== -->
+<section>
+  <div class="container">
+    <h2 class="section-title">Qualitative Reflection &amp; Self-Correction Trajectories</h2>
+    <p class="section-subtitle">
+      While Gemini2.5Pro suffers from under-reflection (accepting style, framing, or attribute errors), VisionCreator-R1 accurately rejects flawed intermediate images and repairs them.
+    </p>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-group="r1vis" data-target="r1-case-1">Case 1: Style Self-Correction (Pencil Sketch)</button>
+      <button class="tab-btn" data-group="r1vis" data-target="r1-case-2">Case 2: Shot Framing Repair (Wide-Angle)</button>
+      <button class="tab-btn" data-group="r1vis" data-target="r1-case-3">Case 3: Attribute Editing (Dark Robe)</button>
+      <button class="tab-btn" data-group="r1vis" data-target="r1-case-all">Full Figure Overview</button>
+    </div>
+
+    <div id="r1-case-1" class="tab-panel active" data-group="r1vis">
+      <figure class="figure">
+        <img src="../static/images/r1/visual_case1.jpg" alt="Case 1 Pencil Sketch Style Reflection" loading="lazy" decoding="async" />
+        <figcaption class="caption">
+          <b>Case 1 (Style Verification &amp; Repair).</b> The user requests a <i>pencil sketch style</i> family scene. Gemini2.5Pro prematurely accepts a color oil-painting-like generation (Under-Reflection). <b>VisionCreator-R1</b> detects the style mismatch (<code>Reflection: Reject</code>) and triggers targeted editing to deliver a faithful monochrome pencil sketch while preserving composition and emotion.
+        </figcaption>
+      </figure>
+    </div>
+
+    <div id="r1-case-2" class="tab-panel" data-group="r1vis">
+      <figure class="figure">
+        <img src="../static/images/r1/visual_case2.jpg" alt="Case 2 Wide-Angle Shot Reflection" loading="lazy" decoding="async" />
+        <figcaption class="caption">
+          <b>Case 2 (Camera Framing Self-Correction).</b> The prompt specifies an epic fantasy <i>wide-angle shot</i> in ancient ruins. Both models initially receive a tight medium shot from the generator; Gemini2.5Pro accepts it, whereas <b>VisionCreator-R1</b> rejects the cramped framing and regenerates an expansive wide-angle ruin panorama with all character details intact.
+        </figcaption>
+      </figure>
+    </div>
+
+    <div id="r1-case-3" class="tab-panel" data-group="r1vis">
+      <figure class="figure">
+        <img src="../static/images/r1/visual_case3.jpg" alt="Case 3 Dark Robe Attribute Reflection" loading="lazy" decoding="async" />
+        <figcaption class="caption">
+          <b>Case 3 (Fine-Grained Attribute Verification).</b> The prompt requires an elderly rune master dressed in a <i>dark robe</i>. When the initial output renders a light/greyish robe, <b>VisionCreator-R1</b> catches the attribute discrepancy during reflection and corrects the garment to a dark robe without disturbing the surrounding characters or lighting.
+        </figcaption>
+      </figure>
+    </div>
+
+    <div id="r1-case-all" class="tab-panel" data-group="r1vis">
+      <figure class="figure">
+        <img src="../static/images/r1/visual_single.jpg" alt="All Qualitative Reflection Cases" loading="lazy" decoding="async" />
+        <figcaption class="caption">
+          <b>Figure 6.</b> Full qualitative comparison between Gemini2.5Pro and VisionCreator-R1 across style, camera framing, and fine-grained attribute reflection.
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============== BibTeX ============== -->
+<section id="bibtex" class="alt">
+  <div class="container">
+    <h2 class="section-title">BibTeX</h2>
+    <p class="section-subtitle">If you find VisionCreator-R1 or VisionCreator useful in your research, please consider citing:</p>
+    <button id="copy-bibtex" class="copy-btn">Copy</button>
+    <pre class="bibtex-box" id="bibtex-code">@inproceedings{lai2026visioncreatorr1,
+  title     = {VisionCreator-R1: A Reflection-Enhanced Native Visual-Generation Agentic Model},
+  author    = {Lai, Jinxiang and Zhao, Wenzhe and Lu, Zexin and Zhang, Hualei
+               and Yang, Qinyu and Quan, Rongwei and Li, Zhimin and Shao, Shuai
+               and Guo, Song and Lu, Qinglin},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026}
+}
+
+@inproceedings{lai2026visioncreator,
+  title     = {VisionCreator: A Native Visual-Generation Agentic Model
+               with Understanding, Thinking, Planning and Creation},
+  author    = {Lai, Jinxiang and Lu, Zexin and He, Jiajun and Quan, Rongwei
+               and Zhao, Wenzhe and Yang, Qinyu and Chen, Qi and Lin, Qin
+               and Li, Chuyue and Gao, Tao and Shan, Yuhao and Shao, Shuai
+               and Guo, Song and Lu, Qinglin},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Findings},
+  year      = {2026}
+}</pre>
+  </div>
+</section>
+
+<!-- ============== Footer ============== -->
+<footer>
+  <div class="container">
+    Website template inspired by <a href="https://nerfies.github.io/" target="_blank">Nerfies</a>
+    and <a href="https://ddz16.github.io/crpo.github.io/" target="_blank">CRPO</a>.
+    © 2026 VisionCreator Series · HKUST &amp; Tencent Hunyuan.
+  </div>
+</footer>
+
+<script src="../static/js/main.js"></script>
+</body>
+</html>
