@@ -17,11 +17,29 @@
 <link rel="stylesheet" href="../static/css/style.css" />
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=JetBrains+Mono&display=swap" rel="stylesheet" />
 
-<!-- KaTeX for crisp theorem & equation rendering -->
+<!-- KaTeX for crisp theorem & equation rendering (reliable DOMContentLoaded init) -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
-  onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    function tryRenderMath() {
+      if (typeof renderMathInElement === "function") {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "\\(", right: "\\)", display: false }
+          ],
+          throwOnError: false,
+          strict: false
+        });
+      }
+    }
+    tryRenderMath();
+    window.addEventListener("load", tryRenderMath);
+  });
+</script>
 
 <style>
   /* Page-scoped enhancements matching ../static/css/style.css */
@@ -396,7 +414,7 @@
         For the token-level GRPO stochastic gradient estimator \(\hat{g}\) at state \(s=(q, o_{i,&lt;t})\) and sampled action \(a=o_{i,t}\) with normalized trajectory advantage \(\hat{A}_{i,t}\), the total variance decomposes into environmental trajectory noise \(\Sigma_\tau\) and informative action-exploration signal \(\Sigma_a\):
       </p>
       <div class="math-scroll">
-        $$\Sigma := \mathrm{Var}(\hat{g}) = \underbrace{\mathbb{E}_{s,a}\!\left[\mathrm{Var}_{\tau \mid s,a}(\hat{g})\right]}_{\Sigma_\tau\;\text{(Diffusion &amp; environment stochasticity)}} + \underbrace{\mathbb{E}_{s}\!\left[\mathrm{Var}_{a \mid s}\!\left(\mathbb{E}_{\tau \mid s,a}[\hat{g}]\right)\right]}_{\Sigma_a\;\text{(Useful policy learning signal)}}.$$
+        $$\Sigma := \mathrm{Var}(\hat{g}) = \underbrace{\mathbb{E}_{s,a}\!\left[\mathrm{Var}_{\tau \mid s,a}(\hat{g})\right]}_{\Sigma_\tau\;\text{(Diffusion \& environment stochasticity)}} + \underbrace{\mathbb{E}_{s}\!\left[\mathrm{Var}_{a \mid s}\!\left(\mathbb{E}_{\tau \mid s,a}[\hat{g}]\right)\right]}_{\Sigma_a\;\text{(Useful policy learning signal)}}.$$
       </div>
     </div>
 
@@ -444,14 +462,14 @@
     <ol class="method-list">
       <li>
         <b>Stage 1 — Decouple Reflection on Single-Image Tasks.</b>
-        We select single-image generation (\(Q_s\)) as a low-noise simplified environment \(E_m^{\text{simple}}\) (single diffusion step \(\Rightarrow\) small \(\Sigma_\tau\)). Bootstrapping from `Qwen3-VL-32B` with single-image UTPCR format SFT followed by GRPO under \(W_1 = \{\text{reflect, format, tool, result}\}\) yields the <b>Strong-Reflection</b> specialist \(\pi_{\text{SR}}\).
+        We select single-image generation (\(Q_s\)) as a low-noise simplified environment \(E_m^{\text{simple}}\) (single diffusion step \(\Rightarrow\) small \(\Sigma_\tau\)). Bootstrapping from <code>Qwen3-VL-32B</code> with single-image UTPCR format SFT followed by GRPO under \(W_1 = \{\text{reflect, format, tool, result}\}\) yields the <b>Strong-Reflection</b> specialist \(\pi_{\text{SR}}\).
       </li>
       <li>
-        <b>Stage 2 — Fuse via Advantage-Complementary SFT (`VCR-SFT`).</b>
-        Instead of transferring reflection through noisy multi-image RL gradients, we fuse two strictly filtered (\(R_{\text{plan}}=R_{\text{format}}=R_{\text{tool}}=1\)) complementary corpora via supervised fine-tuning: (i) <i>reflection-strong single-image trajectories</i> from \(\pi_{\text{SR}}\), and (ii) <i>planning-strong multi-image trajectories</i> from `Gemini2.5Pro`, producing the balanced prior \(\pi_{\text{RP}}\).
+        <b>Stage 2 — Fuse via Advantage-Complementary SFT (<code>VCR-SFT</code>).</b>
+        Instead of transferring reflection through noisy multi-image RL gradients, we fuse two strictly filtered (\(R_{\text{plan}}=R_{\text{format}}=R_{\text{tool}}=1\)) complementary corpora via supervised fine-tuning: (i) <i>reflection-strong single-image trajectories</i> from \(\pi_{\text{SR}}\), and (ii) <i>planning-strong multi-image trajectories</i> from <code>Gemini2.5Pro</code>, producing the balanced prior \(\pi_{\text{RP}}\).
       </li>
       <li>
-        <b>Stage 3 — Multi-Task RL &amp; Co-Optimization (`VCR-RL`).</b>
+        <b>Stage 3 — Multi-Task RL &amp; Co-Optimization (<code>VCR-RL</code>).</b>
         Starting from the balanced prior \(\pi_{\text{RP}}\), we run joint multi-task GRPO on \(Q_s \cup Q_m\) under the full 5-dimensional reward \(W_3 = W_1 \cup \{\text{plan}\}\). Because \(\pi_{\text{RP}}\) already plans reliably, trajectories remain compact and require minimal exposure to high-variance regimes, converging cleanly to <b>VisionCreator-R1</b> (\(\pi^\star\)).
       </li>
     </ol>
@@ -460,7 +478,7 @@
       <div class="card">
         <span class="num">R1</span>
         <h4>Reflection Reward \(R_{\text{reflect}}\)</h4>
-        <p>VLM judge (`Qwen3-VL-32B`) verifies post-reflection images against \(K\) query-specific binary checkpoints (subject, style, attribute, scene, text).</p>
+        <p>VLM judge (<code>Qwen3-VL-32B</code>) verifies post-reflection images against \(K\) query-specific binary checkpoints (subject, style, attribute, scene, text).</p>
       </div>
       <div class="card">
         <span class="num">R2</span>
@@ -518,19 +536,19 @@
           <tr>
             <td><b>UTPCR &amp; RPCO Codebase</b></td>
             <td>SFT + GRPO RL + Tools + Eval</td>
-            <td>Clean `ms-swift` + `Megatron-LM` SFT patch/scripts, `verl` multi-turn GRPO + 5-dim rewards, `Qwen-Image-Fast` routers</td>
+            <td>Clean <code>ms-swift</code> + <code>Megatron-LM</code> SFT patch/scripts, <code>verl</code> multi-turn GRPO + 5-dim rewards, <code>Qwen-Image-Fast</code> routers</td>
             <td><a href="https://github.com/Layjins/VisionCreator" target="_blank" rel="noopener">GitHub (Available)</a></td>
           </tr>
           <tr>
             <td><b>VisionCreator-R1-Stage2-SFT</b></td>
-            <td>32B (`bfloat16`, 14 shards)</td>
-            <td>RPCO Stage 2 Advantage-Complementary SFT checkpoint (`Qwen3-VL-32B-Thinking` backbone) ready for Stage 3 RL &amp; inference</td>
+            <td>32B (<code>bfloat16</code>, 14 shards)</td>
+            <td>RPCO Stage 2 Advantage-Complementary SFT checkpoint (<code>Qwen3-VL-32B-Thinking</code> backbone) ready for Stage 3 RL &amp; inference</td>
             <td>HuggingFace (Coming Soon)</td>
           </tr>
           <tr>
             <td><b>VCR-SFT</b></td>
             <td>2,212 trajectories + 8,367 images</td>
-            <td>Strictly filtered (\(R_{\text{plan}}=R_{\text{format}}=R_{\text{tool}}=1\)) multi-turn UTPCR trajectories in `ms-swift` format</td>
+            <td>Strictly filtered (\(R_{\text{plan}}=R_{\text{format}}=R_{\text{tool}}=1\)) multi-turn UTPCR trajectories in <code>ms-swift</code> format</td>
             <td>HuggingFace (Coming Soon)</td>
           </tr>
           <tr>
@@ -636,7 +654,7 @@
 
       <div class="panel-card">
         <h3>3. Multi-Reference Generation on MultiBanana</h3>
-        <p>Using the same `Qwen-Image-Fast` tool, VisionCreator-R1 outperforms `IPR-Agent-32B` across all 6 categories and beats `Nano Banana` on Single-Obj &amp; X-1+BG.</p>
+        <p>Using the same <code>Qwen-Image-Fast</code> tool, VisionCreator-R1 outperforms <code>IPR-Agent-32B</code> across all 6 categories and beats <code>Nano Banana</code> on Single-Obj &amp; X-1+BG.</p>
         <div class="table-wrap">
           <table class="academic-table">
             <thead>
@@ -658,45 +676,46 @@
       </div>
     </div>
 
-    <!-- Table 6 + exp.jpg: Systematic Ablation -->
-    <div class="two-col" style="margin-top: 22px; grid-template-columns: 1.35fr 0.85fr;">
-      <div class="panel-card">
-        <h3>4. Systematic Stage-Wise Ablation of RPCO (Multi-Img Traces)</h3>
-        <div class="table-wrap">
-          <table class="academic-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Configuration</th>
-                <th>Stg 1</th>
-                <th>Stg 2 Data</th>
-                <th>Stg 3</th>
-                <th>Multi ↑</th>
-                <th>Ref. (U/G/O)</th>
-                <th>Plan ↑</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>(a)</td><td>Base → RL</td><td>✗</td><td>—</td><td>w/ plan</td><td>0.576</td><td>74.2 / 15.8 / 8.0</td><td>0.819</td></tr>
-              <tr><td>(b)</td><td>Strong-Refl. → RL (RPC)</td><td>✓</td><td>—</td><td>w/ plan</td><td>0.617</td><td>73.9 / 16.5 / 9.7</td><td>0.843</td></tr>
-              <tr><td>(c)</td><td>SFT (Refl only) → RL</td><td>✓</td><td>Refl only</td><td>w/ plan</td><td>0.640</td><td>66.2 / 27.5 / 6.3</td><td>0.860</td></tr>
-              <tr><td>(d)</td><td>SFT (Plan only) → RL</td><td>✓</td><td>Plan only</td><td>w/ plan</td><td>0.668</td><td>67.1 / 25.8 / 7.1</td><td>0.952</td></tr>
-              <tr><td>(e)</td><td>Refl.-Plan SFT (no Stg 3)</td><td>✓</td><td>Mixed</td><td>—</td><td>0.647</td><td>64.0 / <b>32.4</b> / 3.6</td><td>0.945</td></tr>
-              <tr><td>(f)</td><td>VC-R1 (w/o plan reward)</td><td>✓</td><td>Mixed</td><td>w/o plan</td><td>0.672</td><td>64.8 / 30.1 / 5.1</td><td>0.954</td></tr>
-              <tr class="highlight-row"><td>(g)</td><td>VisionCreator-R1 (Full RPCO)</td><td>✓</td><td>Mixed</td><td>w/ plan</td><td><b>0.700</b></td><td>63.5 / 31.0 / 5.5</td><td><b>0.975</b></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+    <!-- Figure 5 (Featured) + Table 6: Systematic Ablation -->
+    <div class="panel-card" style="margin-top: 22px; border: 1.5px solid #cfe0ff; background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);">
+      <h3 style="text-align: center; font-size: 21px; color: #1a2b4a; margin-bottom: 6px;">4. Key Highlight: Synergy of Planning &amp; Reflection</h3>
+      <p style="text-align: center; max-width: 780px; margin: 0 auto 14px; color: #4b5563;">
+        Joint progression of <b>Plan Score</b> and <b>Good-Reflection</b> rate across RPCO stages—bubble area reflects Multi-Img performance rising steadily from <code>0.565 → 0.617 → 0.647 → 0.700</code>.
+      </p>
+      <figure class="figure" style="margin: 8px auto 6px;">
+        <img src="../static/images/r1/exp.jpg" alt="Plan Score vs Good-Reflection bubble chart" style="max-width: 720px; width: 100%; height: auto;" loading="lazy" decoding="async" />
+        <figcaption class="caption" style="max-width: 780px; text-align: center; margin-top: 12px;">
+          <b>Figure 5.</b> <b>Plan–Reflection Synergy with Multi-Image Performance.</b> Strong planning (enabled by Stage 2 advantage-complementary SFT) shortens noisy rollouts, suppresses trajectory variance \(\Sigma_\tau\), and unlocks stable Stage 3 co-optimization.
+        </figcaption>
+      </figure>
+    </div>
 
-      <div class="panel-card" style="display: flex; flex-direction: column; justify-content: center;">
-        <h3>Synergy of Planning &amp; Reflection</h3>
-        <figure class="figure" style="margin: 8px auto;">
-          <img src="../static/images/r1/exp.jpg" alt="Plan Score vs Good-Reflection bubble chart" loading="lazy" decoding="async" />
-          <figcaption class="caption" style="margin-top: 8px;">
-            <b>Figure 5.</b> Joint progression of <b>Plan Score</b> and <b>Good-Reflection</b> rate (bubble area = Multi-Img performance: <code>0.565 → 0.617 → 0.647 → 0.700</code>). Strong planning shortens noisy rollouts and unlocks stable co-optimization.
-          </figcaption>
-        </figure>
+    <div class="panel-card" style="margin-top: 22px;">
+      <h3>5. Systematic Stage-Wise Ablation of RPCO (Multi-Img Traces)</h3>
+      <div class="table-wrap">
+        <table class="academic-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Configuration</th>
+              <th>Stage 1</th>
+              <th>Stage 2 Data</th>
+              <th>Stage 3</th>
+              <th>Multi-Img ↑</th>
+              <th>Ref. Quality (U / G / O)</th>
+              <th>Plan Score ↑</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>(a)</td><td>Base → RL</td><td>✗</td><td>—</td><td>w/ plan</td><td>0.576</td><td>74.2 / 15.8 / 8.0</td><td>0.819</td></tr>
+            <tr><td>(b)</td><td>Strong-Refl. → RL (RPC)</td><td>✓</td><td>—</td><td>w/ plan</td><td>0.617</td><td>73.9 / 16.5 / 9.7</td><td>0.843</td></tr>
+            <tr><td>(c)</td><td>Refl.-Plan SFT (Refl only) → RL</td><td>✓</td><td>Refl traj only</td><td>w/ plan</td><td>0.640</td><td>66.2 / 27.5 / 6.3</td><td>0.860</td></tr>
+            <tr><td>(d)</td><td>Refl.-Plan SFT (Plan only) → RL</td><td>✓</td><td>Plan traj only</td><td>w/ plan</td><td>0.668</td><td>67.1 / 25.8 / 7.1</td><td>0.952</td></tr>
+            <tr><td>(e)</td><td>Refl.-Plan SFT (no Stage 3)</td><td>✓</td><td>Mixed</td><td>—</td><td>0.647</td><td>64.0 / <b>32.4</b> / 3.6</td><td>0.945</td></tr>
+            <tr><td>(f)</td><td>VisionCreator-R1 (w/o plan reward)</td><td>✓</td><td>Mixed</td><td>w/o plan</td><td>0.672</td><td>64.8 / 30.1 / 5.1</td><td>0.954</td></tr>
+            <tr class="highlight-row"><td>(g)</td><td>VisionCreator-R1 (Full RPCO)</td><td>✓</td><td>Mixed</td><td>w/ plan</td><td><b>0.700</b></td><td>63.5 / 31.0 / 5.5</td><td><b>0.975</b></td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
